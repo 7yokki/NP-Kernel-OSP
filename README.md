@@ -189,6 +189,8 @@ NPKernel started in 2025 and first appeared on GitHub as v0.4 in mid-2026, after
 
 Milestones: v0.3 userspace foundations (process lifecycle, COW, signals, five audit fixes), v0.4 kernel platform gate (PCI, PS/2 mouse, shared memory, display lease, persistent NPKFS, SMP bring-up), then USB HID input through xHCI, the Device Manager, and the ring-3 shell with child processes, background jobs, `-c` and script mode.
 
+NOTE: Although the code was written with the help of artificial intelligence models and agents, the architectural planning, vision, concepts, and development steps belong entirely to the PROJECT OWNER.
+
 ## License and credits
 
 NPKernel is released under the [MIT License](LICENSE). It is maintained by 7YokKi and shared on behalf of No PRoblem.
