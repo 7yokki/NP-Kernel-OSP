@@ -102,7 +102,26 @@ File-backed mapping’de descriptor VMA oluşturulurken bir backing handle refer
 
 Mevcut process temelinde `fork`, `execve`, `wait4`, `waitpid`, `exit`, `exit_group`, `getpid`, `gettid`, `set_tid_address`, `sched_yield`, `nanosleep` ve `clock_gettime` bulunur. Process exit sırasında address space/VMA, açık descriptor ve zombie/wait durumu temizlenir.
 
-Pipe, `dup`, `dup2`, `fcntl`, `poll`, `ppoll`, level-triggered `epoll`, `readv` ve `writev` vardır. Bunlar servisler ve ileride bir compositor etrafında küçük koordinasyon katmanı kurmak için başlangıç sağlar; ancak kernel v1’de Unix domain socket, eventfd, signalfd, socket namespace, network stack ve genel device namespace yoktur. Bunun yerine compositor/service prototiplerinin ilk shared-memory yolu için üç NPKernel extension syscall’ı vardır:
+Pipe, `dup`, `dup2`, `fcntl`, `poll`, `ppoll`, level-triggered `epoll`, `readv` ve `writev` vardır. Kernel içindeki e1000 → netdev → lwIP 2.1.3 `NO_SYS=1` yolu sınırlı userspace IPv4 socket ABI'sine açıktır; socket FD'leri VFS `read`/`write`/`close` ve poll/epoll readiness yollarına bağlanır. `/proc/netinfo` yalnız tanı bilgisi verir. Socket kapsamı yalnız IPv4 TCP/UDP istemci uçlarıdır; Unix domain socket, IPv6, listen/accept/server API'si, socket namespace, eventfd, signalfd ve genel device namespace bu ABI'nin parçası değildir. Bunun yanında compositor/service prototiplerinin ilk shared-memory yolu için üç NPKernel extension syscall’ı vardır:
+
+### 6.1 IPv4 TCP/UDP socket alt kümesi (Aşama 1.4)
+
+Socket çağrıları Linux x86_64 syscall numaralarını kullanır: `socket` 41, `connect` 42, `sendto` 44 ve `recvfrom` 45. Desteklenen domain `AF_INET`; desteklenen protokoller TCP ve UDP'dir. `sockaddr_in` IPv4 adresi ve portu standart ağ-byte-order düzeninde taşır. TCP, bağlı akış; UDP, bağlı veya hedef-adresli datagram aktarımı içindir. `sendto`/`recvfrom` bağlantılı TCP descriptor'ında da kullanılabilir, ancak flag semantiği Linux'un tümünü kapsamaz.
+
+| Çağrı | Argümanlar | Sınırlı davranış |
+|---|---|---|
+| `socket` (41) | `domain, type, protocol` | IPv4 TCP veya UDP için VFS descriptor'ı oluşturur. |
+| `connect` (42) | `fd, addr, addrlen` | TCP/UDP IPv4 uç noktasını bağlar; socket türüne göre bağlantı semantiği sınırlıdır. |
+| `sendto` (44) | `fd, buf, len, flags, dest_addr, addrlen` | Bounded kullanıcı verisini bağlı peer'e veya UDP hedefe yollar. |
+| `recvfrom` (45) | `fd, buf, len, flags, src_addr, addrlen_ptr` | Bounded veriyi alır; UDP kaynak adresi/uzunluğu varsa kullanıcı belleğine kopyalar. |
+
+Socket descriptor'ları normal VFS FD tablosunda yer alır. `dup*`, `fcntl` ile duplicate, fork ve descriptor transferi aynı açık VFS handle/socket state'ine ek referans tutar; duplicate descriptor'lar tek bir paylaşılan open description ve socket kuyruğunu/bağlantısını görür. Her FD kapanışı bir referans bırakır; son referans kapandığında socket kaynakları bırakılır. Bu kurallar socket'e özel ikinci bir fd namespace oluşturmaz.
+
+Her socket işlemi ve adres/veri aktarımı bounded'dir; sistemde toplam en çok 16 socket slotu vardır. TCP receive/send tamponu ve UDP datagram kapasitesi sabit üst sınırlara tabidir; aşan talepler sınırlı aktarım veya hata ile sonuçlanır, sınırsız kernel heap tahsisi yapılmaz. Tam boyutlar ve lwIP pool sınırları [`net-stack-design.md`](net-stack-design.md) içindedir. Yalnız ağ worker'ı lwIP PCB'lerine ve ağ socket state'ine erişir; syscall bağlamı kullanıcı verisini doğrulayıp bounded kopyalama yaptıktan sonra istek/sonuçları worker'a aktarır. lwIP raw API'si başka thread/syscall bağlamından çağrılmaz.
+
+Kullanıcı pointer'ları önce aralık/uzunluk ve overflow kontrollerinden geçirilir. `socket`/`connect` girdileri `copyin` ile kernel'e alınır; `sendto` payload'ı lwIP'e verilmeden önce kernel-owned tamponuna kopyalanır. `recvfrom` payload'ı ile kaynak adresi/`addrlen` yalnız doğrulanmış writable kullanıcı aralığına `copyout` edilir. Kernel hiçbir zaman kullanıcı pointer'ını doğrudan lwIP callback'inde saklamaz veya dereference etmez. Geçersiz pointer `-EFAULT`, desteklenmeyen aile `-EAFNOSUPPORT`, desteklenmeyen protocol/type bileşimi `-EPROTONOSUPPORT` döndürür; diğer errno'lar ilgili syscall hatasına bağlıdır.
+
+`user/libc` içindeki socket wrapper'ları `socket()`, `connect()`, `send()`/`sendto()` ve `recv()`/`recvfrom()` C ABI'sini sunar ve negatif kernel `-errno` dönüşünü libc konvansiyonundaki `-1` + `errno` biçimine çevirir. Bloklayan read/receive veri gelene kadar güvenli yield/sleep ile bekler; nonblocking descriptor veri yokken `-EAGAIN` döndürür. Ring-3 QEMU probe'u socket → connect → write → read ile HTTP/1.1 200 yanıtını userspace'e kopyaladı; aynı probe UDP socket üzerinden DNS çözümlemesi yaptı. Negatif family/protocol, hatalı kullanıcı pointer'ı ve 16-slot tükenmesi ayrı QEMU senaryolarında çalıştırılmadı. Bu mini-libc POSIX/GNU libc veya genel Linux socket uyumluluğu değildir. Tam test kanıtı [`verification.md`](verification.md) içindedir.
 
 | Syscall | Register sözleşmesi | Davranış |
 |---|---|---|
@@ -180,3 +199,9 @@ Kernel prototype olduğu için bir uygulama “syscall numarası var” diye öz
 [2]: https://docs.kernel.org/arch/x86/elf_auxvec.html "Linux kernel x86 ELF auxiliary vectors"
 [3]: https://docs.rust-embedded.org/book/intro/no-std.html "The Embedded Rust Book: no_std Environment"
 [4]: https://refspecs.linuxfoundation.org/elf/gabi4+/contents.html "ELF Generic ABI contents"
+
+## Stage 1.5: userspace HTTP client
+
+Initramfs includes `/bin/curl.elf`, launched by the Ring-3 shell as an external ELF (`curl http://example.com/`). Its supported syntax is `http://<host>[:<port>][/<path>]`; the host is bounded to 253 characters, path to 1023 bytes, port is decimal 1–65535 with overflow checks, and CR/LF/header injection is rejected. Only HTTP is implemented; `https://` and other schemes are explicitly rejected with a nonzero exit status. IPv6 literals, redirects, TLS, proxy support, chunk decoding, and general curl options are not implemented.
+
+The client calls the mini-libc `gethostbyname()`, `socket(AF_INET, SOCK_STREAM, 0)`, `connect()`, complete-send loop, bounded `recv()` loop, and `close()`. Each `recv()` request stays below the syscall 4 KiB limit; the accumulated response is capped at 16 KiB. It verifies the HTTP/1.0 or HTTP/1.1 status line and bounded `CRLF CRLF` header terminator before writing the exact response bytes to stdout with a complete-write loop. All socket error paths close the descriptor. This is a narrow demonstrator, not a general-purpose curl/POSIX tool. QEMU evidence and remaining limitations are recorded in [`verification.md`](verification.md).

@@ -1,0 +1,5 @@
+=== bash-qemu: make test-bash-qemu ===
+python3 tests/qemu_bash_smoke.py build/npkernel.iso
+PASS: ring-3 shell booted; QMP USB keyboard injected 26 commands covering Turkish-Q symbols, foreground/background execution, Bash -c, script mode, and /persist file operations; framebuffer=/home/ubuntu/npkernel/build/qemu-bash-smoke.ppm
+Persistent disk evidence: copied script and background-created file names are present; no kernel panic/exception.
+EXIT_CODE=0

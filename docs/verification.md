@@ -272,4 +272,153 @@ make test-bash-qemu
 
 All commands exited successfully. The host suites reported `ELF_CORPUS total=38 failed=0`, `DEVICE_MANAGER_TESTS passed=12 failed=0`, and `USB_GENERIC_KEYBOARD_TESTS passed=19 failed=0`. The USB QEMU smoke recognized/bound the HID boot keyboard and injected 16 press/release reports across the interrupt-ring wrap. The Bash QEMU smoke booted `/bin/bash.elf` in ring 3 at 1024×768, injected 12 USB-HID commands, exercised raw stdin/stdout line editing, Turkish-Q `*e ? ! ^ + % & / ( ) = _` symbol entry, `pwd`, `/bin` directory listing and `cd`, `uname -a`, procfs-backed `ps`/`free`, then used `exec hello.elf` to verify the `execve` replacement and ELF exit path. The smoke samples idle GOP frames throughout a two-second blink cycle and requires at least one changed frame for the underscore cursor. Serial evidence contains the shell ELF exit syscall marker and no panic/exception. The resulting framebuffer is nonblank and 1024×768.
 
-Evidence: [`qemu-bash-shell-smoke.png`](qemu-bash-shell-smoke.png) (final visible GOP screen), [`qemu-bash-turkish-q-symbols.png`](qemu-bash-turkish-q-symbols.png) (USB-HID typed punctuation), and [`qemu-bash-shell-smoke.log`](qemu-bash-shell-smoke.log) (serial boot/input/exit log). The shell is a bounded NPK freestanding shell, not GNU Bash: external ELF launch is an explicit `exec` replacement, not a fork/wait child runner; expansions, pipes, redirection, globbing, job control and full Linux libc/application compatibility are not claimed.
+Evidence: [`qemu-bash-shell-smoke.png`](qemu-bash-shell-smoke.png) (prior visible GOP capture), [`qemu-bash-turkish-q-symbols.png`](qemu-bash-turkish-q-symbols.png) (USB-HID typed punctuation), and [`qemu-bash-shell-smoke.log`](qemu-bash-shell-smoke.log) (prior serial boot/input/exit log). The current QEMU smoke additionally covers foreground/background child execution, `bash -c`, script-file interpretation, and bounded `/persist` commands. The shell remains a bounded NPK freestanding shell, not GNU Bash; expansion, redirection, globbing, pipelines and full Linux compatibility are not claimed.
+
+## AHCI, generic block layer, and NPKFS persistence verification
+
+On 2026-10-16 the storage implementation was validated with:
+
+```bash
+make -j2 all
+make test-user-libc
+make check
+make test-bash-qemu
+make test-ahci-qemu
+```
+
+The legacy `pc` QEMU Bash test passed with the ATA PIO fallback and persisted `/persist` operations. The new `test-ahci-qemu` uses Q35's ICH9 AHCI HBA and a temporary 32 MiB SATA disk: it verifies AHCI HBA/port discovery, IDENTIFY, DMA reads/writes and FLUSH; creates persistent files; shuts down QEMU; boots the same disk again; then reads/copies the previously written file and checks persisted directory metadata. No kernel panic or exception was reported. The test is software-emulated QEMU coverage, not a physical-controller compatibility claim.
+
+The bounded driver currently supports one AHCI controller/one SATA ATA disk, polling, command slot 0, LBA28 DMA and flush; ATAPI, NCQ, interrupts, hotplug and broad controller matrices are not implemented. NPKFS uses a fixed-region layout with bounded double-slot metadata recovery and an inode data checksum; it is not a fully journaled or power-loss-atomic filesystem. See [`ahci-research.md`](ahci-research.md) for the specification-based scope and references.
+
+
+## 2026-10-16 follow-up: Bash script path and CPU-local scheduler preparation
+
+A clean production build and the following gates completed successfully:
+
+```bash
+make clean
+make -j2 all
+make check
+make test-elf-corpus
+make test-device-manager
+make test-usb-keyboard
+make test-user-libc
+make test-bash-qemu
+make test-ahci-qemu
+```
+
+Results: ELF corpus `38/38`; Device Manager host tests `12/12`; USB HID report host tests `19/19`; mini-libc tests passed. The Bash QEMU smoke injected 25 commands over USB HID and passed Turkish-Q symbols, foreground/background child execution, `bash -c`, script-file mode, and `/persist` operations. AHCI QEMU cold-reboot testing also passed, including HBA discovery, IDENTIFY, DMA read/write/flush, and persistent NPKFS readback. These are QEMU/host results, not physical hardware results.
+
+The Bash smoke now explicitly changes to `/` before issuing the user's exact `bash -c bash-smoke.sh` form. The earlier failing harness had remained in `/bin`, where the root-level relative fixture did not exist; it then tried to execute the filename as a program and received `ENOENT`. From `/`, the exact invocation passes and the script's unique `/persist` marker is verified. If a locally booted ISO still shows the old behavior, rebuild/repackage from this updated source tree so the newest initramfs and Bash ELF are used.
+
+Scheduler preparation moved current-thread, tick, and reschedule state into a bounded CPU-local array indexed by `arch_cpu_index()`. Syscall process identity is now read from that CPU's current thread instead of a kernel-global cached pointer. This remains **preparation only**: APs still enter a safe halted idle loop. There is no AP run queue or user scheduling, APIC timer/IPI path, cross-CPU wakeup/migration, or locking for the shared process, PMM/VMM/heap and VFS structures. No parallel userspace or general SMP-safety claim is made. The next kernel gate is to add interrupt/IPI plumbing and shared-state synchronization before scheduling any workload on an AP.
+
+The NIC research scope and source links are recorded in [`network-smp-research.md`](network-smp-research.md). The QEMU e1000 driver can be targeted at the emulated 82540EM. The onboard-controller driver cannot be selected until the motherboard NIC's PCI vendor/device ID is known. Even after driver bring-up, Internet support requires an Ethernet/network stack above the raw device interface.
+
+
+## RTL8168B/RTL8111B XID whitelist discovery (2026-10-16)
+
+The clean production build and existing regression matrix completed:
+
+```bash
+make clean
+make -j2 all
+make check
+make test-elf-corpus
+make test-device-manager
+make test-usb-keyboard
+make test-user-libc
+make test-r8169-xid
+make test-bash-qemu
+make test-ahci-qemu
+```
+
+Results: `ELF_CORPUS total=38 failed=0`, `DEVICE_MANAGER_TESTS passed=12 failed=0`, `USB_GENERIC_KEYBOARD_TESTS passed=19 failed=0`, mini-libc tests passed, `R8169_XID_TESTS passed`; Bash/USB shell smoke passed its 26-command sequence (including `cat /proc/netinfo`) and AHCI/NPKFS cold-reboot persistence passed. `make check` exited successfully.
+
+The new `r8169_identify_devices()` path is a read-only PCI diagnostic, not a bound network driver. It examines Realtek Ethernet PCI IDs `10ec:8161/8168/8169`, extracts XID from TxConfig and recognizes only `(XID & 0x7c8) == 0x380` (RTL8168B/RTL8111B, MAC version 17). The bounded status is visible at `/proc/netinfo` after the shell clears boot logs. Unknown XIDs receive no NIC reset/DMA writes. The QEMU configurations used by these tests do not emulate RTL8168, so this run confirms build/regression safety and the host XID matcher, **not** Realtek hardware I/O. DMA RX/TX, raw Ethernet frames, e1000, network protocols and Internet connectivity remain unimplemented.
+
+
+## Ağ Aşaması 1.1: e1000 → netdev → lwIP (2026-12-10)
+
+Ağ yığını kernel-içi BSP worker'ında çalışır. e1000 RX/TX polling, ortak netdev ve lwIP 2.1.3 `NO_SYS=1` raw/event-loop yolu kullanılır. `NPK_NET_BOOT_SELFTEST=0` varsayılandır. `make test-net-qemu`, self-test build'ini çalıştırır ve sonra varsayılan build'i yeniden kurar. Tasarım ve bounded kaynaklar [`net-stack-design.md`](net-stack-design.md) içindedir.
+
+| Etiket / kapı | Sonuç |
+|---|---|
+| [HOST] `make clean && make -j2 all && make check` | Geçti. |
+| [HOST] `make test-netdev` | 59 kontrol geçti. |
+| [HOST] `make test-device-manager` | 12/12 geçti. |
+| [HOST] Son varsayılan build sonrası `make check && make test-netdev test-device-manager` | Geçti; 59 netdev kontrolü ve Device Manager 12/12. Ham kayıt [`network-stage1.1-final-host-tests.log`](network-stage1.1-final-host-tests.log). |
+| [HOST] Varsayılan `NPK_NET_BOOT_SELFTEST=0` build | Strict hedef FAIL döndükten sonra ayrıca `make clean && make -j2 all` geçti; kayıt [`network-stage1.1-final-default-build.log`](network-stage1.1-final-default-build.log). |
+| [QEMU] Strict shell-açık `make test-net-qemu`, run 5 | FAIL. DORA PCAP'te var; DHCP bound, gateway ARP/ICMP roundtrip, `ping_success` ve sayaç kabulü eksik. Kayıtlar: [`network-stage1.1-strict-qemu-run-5.log`](network-stage1.1-strict-qemu-run-5.log), [`network-qemu-20261210-174308.log`](network-qemu-20261210-174308.log), [PCAP](network-qemu-20261210-174308.pcap), [JSON](network-qemu-20261210-174308.json). |
+| [QEMU] Geçici `restore_interrupt_frame` denemesi, run 6 | Erken `#GP` verdi ve geri alındı; [`network-qemu-20261210-174605.log`](network-qemu-20261210-174605.log). Bu deneme mevcut kaynak yolu değildir. |
+| [QEMU] Son kaynakla strict shell-açık tekrar | FAIL, exit 2. DORA var; bound log, gateway ARP/ICMP, `ping_success` ve sayaçlar yok. Kanıt: [`network-stage1.1-final-strict-qemu-run.log`](network-stage1.1-final-strict-qemu-run.log), [`network-qemu-20261210-175349.json`](network-qemu-20261210-175349.json). |
+| [QEMU] Bounded worker trace | Worker ilk lwIP poll'undan sonra `timer_sleep_ticks` dönüşü ve `scheduler_yield` öncesine ulaştı; devamı görülmedi. Kesin frame/restore kök nedeni belirlenmedi. |
+| [DONANIM] Fiziksel NIC | Test yapılmadı. |
+
+Aşama 1.1'in yukarıdaki eski FAIL denemeleri, sonraki ICMP callback düzeltmesiyle giderildi. Son strict kanıt [`network-qemu-20261210-191837.log`](network-qemu-20261210-191837.log), PCAP ve JSON kayıtlarıdır; Aşama 1.1 PASS oldu.
+
+## Ağ Aşaması 1.2: bounded kernel DNS (2026-12-10)
+
+`netstack_dns_resolve()` worker-owned lwIP `dns_gethostbyname()` aramasını en çok 300 tick ile sınırlar. DHCP option 6'daki `10.0.2.3` DNS sunucusu lwIP tablosunda doğrulanır. Gateway ICMP ping başarılı olduktan sonra boot self-test `example.com` çözer ve dotted-quad adresi seri loga yazar.
+
+| Etiket / kapı | Sonuç |
+|---|---|
+| [HOST] `make clean && make -j2 all && make check` | Geçti: [`netstack-dns-build-check.log`](netstack-dns-build-check.log). |
+| [QEMU] `make test-net-qemu` | **PASS**: DHCP DORA/ACK option 6, DHCP bound, gateway ARP, ICMP round-trip, `ping_success`, pozitif RX/TX sayaçları ve DNS test kapıları geçti. Ayrıntı: [`netstack-dns-net-qemu.log`](netstack-dns-net-qemu.log). |
+| [QEMU] DHCP DNS/UDP/53/serial | ACK option 6 ve lwIP DNS tablosu `10.0.2.3`; eşleşen `example.com` UDP/53 query-response; `dns_success: example.com=104.20.23.154`. Kanıt: [serial](network-qemu-20261210-193658.log), [PCAP](network-qemu-20261210-193658.pcap), [JSON](network-qemu-20261210-193658.json). |
+| [QEMU] Bash / USB / AHCI regresyonları | Üç hedef exit 0: [`Bash`](netstack-dns-test-bash-qemu.log), [`USB`](netstack-dns-test-usb-qemu.log), [`AHCI`](netstack-dns-test-ahci-qemu.log). |
+| [HOST] Son `NPK_NET_BOOT_SELFTEST=0` clean build/check | Geçti; [`netstack-dns-default-build.log`](netstack-dns-default-build.log). |
+| [DONANIM] Fiziksel NIC | Test yapılmadı. |
+
+Aşama 1.2 strict QEMU DNS gate'i **PASS**. Görev öncesi doğrulanmış yedek `/home/ubuntu/npkernel-backup-stage1.1-before-dns-20261210-2229.tar.gz`.
+
+
+## Ağ Aşaması 1.3: bounded kernel TCP/HTTP probe (2026-12-10)
+
+`netstack_tcp_http_probe()` lwIP raw TCP API'sini ağ worker'ında kullanır. RX verisi 1024 byte, status line 128 byte ve timeout en çok 1000 tick ile sınırlıdır. Boot self-test gateway ping ve `example.com` DNS çözümlemesi sonrasında TCP/80'e HTTP/1.0 GET yollar.
+
+| Etiket / kapı | Sonuç |
+|---|---|
+| [HOST] `make clean && make -j2 all && make check` | Geçti: [`netstack-tcp-build-check.log`](netstack-tcp-build-check.log). |
+| [QEMU] `make test-net-qemu` | **PASS**: önceki DHCP, ARP/ICMP ve DNS kapılarıyla beraber TCP handshake, HTTP GET/yanıt ve status-line seri doğrulaması geçti: [`netstack-tcp-net-qemu.log`](netstack-tcp-net-qemu.log). |
+| [QEMU] TCP/HTTP PCAP + serial | Tek TCP/80 3-way handshake, GET payload'ı, HTTP yanıt payload'ı ve DNS hedefi eşleşti. Seri log `tcp_http_success: HTTP/1.1 200 OK` gösterdi; tüm strict kontroller JSON'da `true`: [serial](network-qemu-20261210-195740.log), [PCAP](network-qemu-20261210-195740.pcap), [JSON](network-qemu-20261210-195740.json). |
+| [QEMU] Bash / USB / AHCI regresyonları | Üç hedef exit 0: [`Bash`](netstack-tcp-test-bash-qemu.log), [`USB`](netstack-tcp-test-usb-qemu.log), [`AHCI`](netstack-tcp-test-ahci-qemu.log). |
+| [HOST] Son `NPK_NET_BOOT_SELFTEST=0` clean build/check | İkisi de geçti: [`build`](netstack-tcp-default-build.log), [`check`](netstack-tcp-default-check.log). |
+| [DONANIM] Fiziksel NIC | Test yapılmadı. |
+
+Aşama 1.3 strict TCP/HTTP QEMU gate'i **PASS**. Görev öncesi doğrulanmış Aşama 1.2 yedeği: `/home/ubuntu/npkernel-backup-stage1.2-before-tcp-20261210-2250.tar.gz`.
+
+## Ağ Aşaması 1.4: Ring-3 IPv4 TCP/UDP socket ABI doğrulaması
+
+`make test-net-qemu` Ring-3 `socket()` → `connect()` → `write()` → `read()` yolunu gerçek `example.com` HTTP sunucusuna karşı doğruladı. Netprobe ayrıca UDP socket üzerinden DNS A sorgusu yaparak `gethostbyname()` yolunu kullandı. QEMU raporundaki 25/25 kontrol geçti.
+
+| Kapı | Durum | Kanıt |
+|---|---|---|
+| Ring-3 TCP/HTTP | **PASS** | `HTTP/1.1 200 OK` başlığı `read()` ile userspace'e kopyalandı; syscall logunda process exit status `0`. PCAP'te TCP handshake, HTTP GET ve HTTP yanıtı doğrulandı. |
+| Ring-3 UDP DNS | **PASS** | UDP socket üzerinden `example.com` DNS query-response PCAP'te eşleşti; `gethostbyname()` sonucu geçerli IPv4 adresi olarak loglandı. |
+| Kernel TCP/HTTP self-test | **PASS** | TCP/80 handshake, GET/yanıt ve `tcp_http_success` status satırı doğrulandı. |
+| Strict ağ kapısı | **PASS** | 25/25 kontrol. [`stage1.4-net-qemu.log`](stage1.4-net-qemu.log), [serial](network-qemu-20261210-203955.log), [PCAP](network-qemu-20261210-203955.pcap), [JSON](network-qemu-20261210-203955.json). |
+| Temiz build ve host checks | **PASS** | [`stage1.4-clean-build-check.log`](stage1.4-clean-build-check.log), exit 0. |
+| Bash / USB / AHCI QEMU regresyonları | **PASS** | Üçü de exit 0: [`Bash`](stage1.4-bash-qemu.log), [`USB`](stage1.4-usb-qemu.log), [`AHCI`](stage1.4-ahci-qemu.log). |
+| Varsayılan `NPK_NET_BOOT_SELFTEST=0` build/check | **PASS** | Testlerden sonra clean build ve check exit 0: [`stage1.4-default-clean-build-check.log`](stage1.4-default-clean-build-check.log). |
+
+Negatif family/protocol ve bozuk kullanıcı pointer sınırları ile 16-slot exhaustion için ayrı QEMU senaryoları bu çalıştırmada yapılmadı. Bu sonuç, tam Linux socket uyumluluğu veya fiziksel NIC doğrulaması iddiası değildir. ABI kapsamı ve worker-only lwIP sahipliği [`user-abi.md`](user-abi.md) ile [`net-stack-design.md`](net-stack-design.md) içinde açıklanır. Sonuç kodları [`stage1.4-status.txt`](stage1.4-status.txt) içinde tutulur.
+
+## Stage 1.5 — Ring-3 Bash `curl.elf` açık HTTP
+
+`/bin/curl.elf` artık initramfs içine eklenmiştir ve Bash external ELF yolu üzerinden doğrudan `curl http://example.com/` olarak çalıştırılır. İstemci `gethostbyname()` ile DNS çözer, TCP socket/connect/send/recv/close kullanır, HTTP status/header yapısını doğrular ve yanıtı toplam 16 KiB üst sınırıyla stdout'a yazar. Her `recv()` çağrısı syscall'ın 4 KiB sınırına uyar. HTTPS/TLS dahil desteklenmeyen şemalar açık hata ve nonzero exit ile reddedilir.
+
+`make test-bash-qemu` testinde HTTP çağrısı gerçek QEMU user-mode ağından geçer; kernel stdout gözlem işareti response payload'ındaki `Example Domain` metninin FD 1'e yazıldığını gösterir. Hemen sonraki HTTPS çağrısının shell child exit status değeri 1 olarak doğrulanır. Test sonucu `[QEMU] PASS` olarak yazdırılır.
+
+| Kapı | Sonuç | Kayıt |
+|---|---|---|
+| `make clean && NPK_NET_BOOT_SELFTEST=0 make -j2 all && NPK_NET_BOOT_SELFTEST=0 make check` | **PASS**, exit 0 | [`stage1.5-validation-final.status`](stage1.5-validation-final.status), [`clean-build-check`](stage1.5-clean-build-check.log) |
+| `make test-bash-qemu` — HTTP gövdesi ve HTTPS nonzero | **PASS**, exit 0 | [`test-bash-qemu`](stage1.5-test-bash-qemu.log) |
+| `make test-usb-qemu` / `make test-ahci-qemu` | **PASS**, exit 0 | [`USB`](stage1.5-test-usb-qemu.log), [`AHCI`](stage1.5-test-ahci-qemu.log) |
+| `make test-net-qemu` strict DHCP/DNS/TCP/socket PCAP gate | **PASS**, exit 0; `[QEMU] PASS`, 40 frames | [`strict net`](stage1.5-test-net-qemu.log), [serial](network-qemu-20261210-213416.log), [PCAP](network-qemu-20261210-213416.pcap), [JSON](network-qemu-20261210-213416.json) |
+| Son varsayılan `NPK_NET_BOOT_SELFTEST=0` clean build/check | **PASS**, exit 0 | [`default build/check`](stage1.5-default-clean-build-check.log) |
+
+Bunlar QEMU user-mode ağında doğrulanmıştır; gerçek NIC/Internet çevrelerinin tümü, HTTPS/TLS, yönlendirmeler, IPv6 ve genel amaçlı curl seçenekleri için uyumluluk iddiası yoktur.
+
+
+Son Aşama 1.5 matris durumu [`stage1.5-validation-final.status`](stage1.5-validation-final.status) dosyasındadır; kaydedilen altı komutun tümü exit 0 verdi. Bash pozitif/negatif sonucu [`stage1.5-test-bash-qemu.log`](stage1.5-test-bash-qemu.log) içinde `[QEMU] PASS` olarak doğrulanır. USB/AHCI ve temiz/varsayılan build kayıtları tabloda bağlantılıdır. Son varsayılan build `NPK_NET_BOOT_SELFTEST=0` ile kurulmuştur.

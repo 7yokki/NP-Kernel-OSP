@@ -1,0 +1,287 @@
+[INFO] devmgr: bounded device/driver registry initialized
+[INFO] boot: Limine base revision
+       value=0x6a7b384944536bdc
+[INFO] gop: framebuffer width
+       value=0x0000000000000400
+[INFO] gop: framebuffer height
+       value=0x0000000000000300
+[INFO] boot: HHDM offset
+       value=0xffff800000000000
+[INFO] gdt: CPU-local descriptors including TSS
+       value=0x0000000000000001
+[INFO] idt: gates installed
+       value=0x0000000000000100
+[INFO] mouse: PS/2 three-byte pointer events enabled
+[INFO] irq: PIC timer vector
+       value=0x0000000000000020
+[INFO] irq: PIC keyboard vector
+       value=0x0000000000000021
+[INFO] timer: PIT frequency
+       value=0x0000000000000064
+[INFO] acpi: using RSDT
+       value=0x00000000000000f4
+[INFO] acpi: SCI IOAPIC GSI
+       value=0x0000000000000009
+[INFO] acpi: SCI IOAPIC vector
+       value=0x0000000000000029
+[INFO] acpi: SCI IRQ
+       value=0x0000000000000009
+[INFO] acpi: PM1a control
+       value=0x0000000000000604
+[INFO] acpi: S5 sleep type A
+       value=0x0000000000000000
+[INFO] acpi: S5 sleep type B
+       value=0x0000000000000000
+[INFO] acpi: ACPI PM1 power button, SCI, and S5 ready
+[INFO] devmgr: device instance
+       value=0x0000000000000001
+[INFO] devmgr: PCI function discovered
+[INFO] devmgr: PCI BDF
+       value=0x0000000000000000
+[INFO] devmgr: PCI VID:DID
+       value=0x00000000808629c0
+[INFO] devmgr: PCI class/subclass/prog-if
+       value=0x0000000000060000
+[INFO] devmgr: no registered driver matches device yet
+[INFO] devmgr: device instance
+       value=0x0000000000000002
+[INFO] devmgr: PCI function discovered
+[INFO] devmgr: PCI BDF
+       value=0x0000000000000100
+[INFO] devmgr: PCI VID:DID
+       value=0x0000000012341111
+[INFO] devmgr: PCI class/subclass/prog-if
+       value=0x0000000000030000
+[INFO] devmgr: no registered driver matches device yet
+[INFO] devmgr: device instance
+       value=0x0000000000000003
+[INFO] devmgr: PCI function discovered
+[INFO] devmgr: PCI BDF
+       value=0x0000000000000200
+[INFO] devmgr: PCI VID:DID
+       value=0x000000008086100e
+[INFO] devmgr: PCI class/subclass/prog-if
+       value=0x0000000000020000
+[INFO] devmgr: no registered driver matches device yet
+[INFO] devmgr: device instance
+       value=0x0000000000000004
+[INFO] devmgr: PCI function discovered
+[INFO] devmgr: PCI BDF
+       value=0x0000000000001f00
+[INFO] devmgr: PCI VID:DID
+       value=0x0000000080862918
+[INFO] devmgr: PCI class/subclass/prog-if
+       value=0x0000000000060100
+[INFO] devmgr: no registered driver matches device yet
+[INFO] devmgr: device instance
+       value=0x0000000000000005
+[INFO] devmgr: PCI function discovered
+[INFO] devmgr: PCI BDF
+       value=0x0000000000001f02
+[INFO] devmgr: PCI VID:DID
+       value=0x0000000080862922
+[INFO] devmgr: PCI class/subclass/prog-if
+       value=0x0000000000010601
+[INFO] devmgr: no registered driver matches device yet
+[INFO] devmgr: device instance
+       value=0x0000000000000006
+[INFO] devmgr: PCI function discovered
+[INFO] devmgr: PCI BDF
+       value=0x0000000000001f03
+[INFO] devmgr: PCI VID:DID
+       value=0x0000000080862930
+[INFO] devmgr: PCI class/subclass/prog-if
+       value=0x00000000000c0500
+[INFO] devmgr: no registered driver matches device yet
+[INFO] pci: enumerated devices
+       value=0x0000000000000006
+[INFO] irq: ACPI SCI vector
+       value=0x0000000000000029
+[INFO] smp: Limine CPUs discovered
+       value=0x0000000000000001
+[INFO] smp: BSP/AP bring-up requested
+       value=0x0000000000000000
+[INFO] smp: CPUs online
+       value=0x0000000000000001
+[INFO] pmm: free pages
+       value=0x000000000001e63b
+[INFO] pmm: tracked pages
+       value=0x000000000001f588
+[INFO] vmm: active pml4
+       value=0x000000001ff7e000
+[INFO] vmm: user address limit
+       value=0x0000800000000000
+[INFO] heap: initial heap bytes
+       value=0x0000000000001000
+[INFO] keyboard: PS/2 set-1; Turkish Q layout enabled
+[INFO] ata: primary device unavailable
+       value=0x0000000000000005
+[INFO] ahci: driver registered
+[INFO] devmgr: no registered driver matches device yet
+[INFO] devmgr: no registered driver matches device yet
+[INFO] devmgr: no registered driver matches device yet
+[INFO] devmgr: no registered driver matches device yet
+[INFO] ahci: matched device; probing
+[INFO] ahci: ABAR physical base
+       value=0x00000000febb1000
+[INFO] ahci: ABAR size
+       value=0x0000000000001000
+[INFO] ahci: HBA version
+       value=0x0000000000010000
+[INFO] ahci: implemented ports
+       value=0x000000000000003f
+[WARN] ahci: probe failed; trying next match
+[WARN] devmgr: driver probe result
+       value=0x00000000fffffffb
+[WARN] devmgr: matching drivers failed to bind device
+[INFO] devmgr: no registered driver matches device yet
+[INFO] r8169: whitelisted devices identified
+       value=0x0000000000000000
+[INFO] e1000: driver registered
+[INFO] devmgr: no registered driver matches device yet
+[INFO] devmgr: no registered driver matches device yet
+[INFO] e1000: matched device; probing
+[INFO] e1000: registered QEMU 82540EM PCI BDF
+       value=0x0000000000000200
+[INFO] e1000: MAC=52:54:00:12:34:56
+[INFO] e1000: BAR0 physical base
+       value=0x00000000feb80000
+[INFO] e1000: bound to device
+[INFO] devmgr: bound device instance
+       value=0x0000000000000003
+[INFO] devmgr: no registered driver matches device yet
+[WARN] devmgr: matching drivers failed to bind device
+[INFO] devmgr: no registered driver matches device yet
+[INFO] proc: kernel pid
+       value=0x0000000000000001
+[INFO] proc: kernel tid
+       value=0x0000000000000001
+[INFO] sched: BSP idle thread tid
+       value=0x0000000000000002
+[WARN] vfs: persistent NPKFS unavailable; no supported writable block disk is present
+[INFO] vfs: initramfs files
+       value=0x0000000000000007
+[INFO] devmgr: device catalog loaded through VFS /ddc.json
+[INFO] usb: USB HID and xHCI drivers initializing
+[INFO] usb_hid_keyboard: driver registered
+[INFO] devmgr: no registered driver matches device yet
+[INFO] devmgr: no registered driver matches device yet
+[INFO] devmgr: no registered driver matches device yet
+[WARN] devmgr: matching drivers failed to bind device
+[INFO] devmgr: no registered driver matches device yet
+[INFO] xhci: driver registered
+[INFO] devmgr: no registered driver matches device yet
+[INFO] devmgr: no registered driver matches device yet
+[INFO] devmgr: no registered driver matches device yet
+[WARN] devmgr: matching drivers failed to bind device
+[INFO] devmgr: no registered driver matches device yet
+[INFO] usb: USB HID keyboard and xHCI drivers registered
+[INFO] syscall: Linux x86_64 ABI table entries
+       value=0x0000000000000038
+[INFO] syscall: safe pointers, metadata, mmap/mprotect/munmap, ioctl/readlink, signals, brk, proc, timer, execve and NPK IPC registered
+[INFO] demo: kernel.c is in control; custom boot flow is active
+[INFO] demo: Türkçe klavye: ş ğ ü ö ç İ Ş Ğ Ü Ö Ç
+[INFO] demo: one page allocated
+       value=0x000000000103a000
+[INFO] demo: allocator page returned successfully
+[INFO] heap: kmalloc/kcalloc/kfree integrity check passed
+[INFO] block: read sector 0 result
+       value=0x00000000ffffffed
+[INFO] vm: temporary address-space root
+       value=0x000000000103a000
+[INFO] vm: anonymous mmap result
+       value=0x0000000000000000
+[INFO] vm: anonymous mmap ownership
+       value=0x0000000000000001
+[INFO] vm: anonymous munmap result
+       value=0x0000000000000000
+[INFO] elf: secure PT_LOAD pages
+       value=0x0000000000000001
+[INFO] elf: entry point
+       value=0x0000000000400000
+[INFO] elf: hello.elf validated, loaded, and rolled back
+       value=0x0000000000000001
+[INFO] proc: meminfo read bytes
+       value=0x0000000000000027
+[INFO] demo: ring0 kernel descriptors and ring3 user descriptors are installed
+[WARN] demo: full Linux userspace compatibility is intentionally staged; unsupported syscalls return -ENOSYS
+[INFO] vfs: initramfs README.txt bytes
+       value=0x000000000000005f
+[INFO] vfs: root getdents64 bytes
+       value=0x00000000000000b0
+[INFO] vfs: root fstat result
+       value=0x0000000000000000
+[INFO] net: link up
+[INFO] e1000: first transmitted frame bytes
+       value=0x000000000000015e
+[INFO] net: registered Ethernet interface
+       value=0x0000000000000000
+[INFO] net: lwIP initialized; DHCP is active
+       value=0x0000000000000001
+[INFO] net: network worker scheduled
+       value=0x0000000000000001
+[INFO] boot: NPKernel initialization complete; interrupts enabled
+[INFO] elf: secure PT_LOAD pages
+       value=0x0000000000000009
+[INFO] elf: entry point
+       value=0x0000000000400000
+[INFO] proc: created user pid
+       value=0x0000000000000002
+[INFO] user: launching ring3 pid
+       value=0x0000000000000002
+[INFO] sched: user-mode timer preemption
+       value=0x0000000000000004
+[INFO] sched: user preempt current tid
+       value=0x0000000000000004
+[INFO] sched: user preempt selected tid
+       value=0x0000000000000003
+[INFO] sched: user preempt selected ring
+       value=0x0000000000000000
+[INFO] sched: user timer selected kernel thread
+       value=0x0000000000000003
+[INFO] net: network worker bootstrap entry
+       value=0x0000000000000001
+[INFO] net: network worker entered scheduler
+[INFO] net: worker stage cycle begin
+       value=0x0000000000000001
+[INFO] e1000: first received frame bytes
+       value=0x000000000000024e
+[INFO] net: first lwIP RX input begin bytes
+       value=0x000000000000024e
+[INFO] sched: kernel-mode PIT frame observed
+       value=0x0000000000000002
+[INFO] net: first lwIP RX input returned
+[INFO] net: worker stage netdev poll returned
+       value=0x0000000000000001
+[INFO] net: worker stage lwIP poll returned
+       value=0x0000000000000001
+[INFO] net: worker stage before timer sleep
+       value=0x0000000000000001
+[INFO] sched: kernel-mode PIT frame observed
+       value=0x0000000000000003
+[INFO] net: worker stage timer sleep returned
+       value=0x0000000000000001
+[INFO] net: worker stage before scheduler yield
+       value=0x0000000000000001
+[INFO] sched: yield current tid
+       value=0x0000000000000003
+[INFO] sched: yield current state
+       value=0x0000000000000002
+[INFO] sched: yield selected tid
+       value=0x0000000000000004
+[INFO] sched: yield selected state
+       value=0x0000000000000001
+[INFO] sched: yield selected ring
+       value=0x0000000000000003
+[INFO] sched: kernel voluntary yield entered
+       value=0x0000000000000003
+[INFO] sched: saving worker continuation before ring3 handoff
+       value=0x0000000000000003
+[INFO] sched: restoring user frame RFLAGS
+       value=0x0000000000000202
+[INFO] sched: restoring user frame CS
+       value=0x0000000000000023
+[INFO] sched: kernel-mode PIT frame observed
+       value=0x0000000000000004
+[INFO] sched: kernel-mode PIT frame observed
+       value=0x0000000000000005

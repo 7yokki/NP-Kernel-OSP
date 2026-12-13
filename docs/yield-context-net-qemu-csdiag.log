@@ -1,0 +1,379 @@
+make[1]: Entering directory '/home/ubuntu/npkernel'
+rm -rf build
+make[1]: Leaving directory '/home/ubuntu/npkernel'
+make[1]: Entering directory '/home/ubuntu/npkernel'
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c boot/limine_requests.c -o build/boot/limine_requests.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/smp.c -o build/src/smp.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/fs/procfs.c -o build/src/fs/procfs.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/fs/vfs.c -o build/src/fs/vfs.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/arch/idt.c -o build/src/arch/idt.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/arch/gdt.c -o build/src/arch/gdt.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/arch/irq.c -o build/src/arch/irq.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/arch/timer.c -o build/src/arch/timer.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/panic.c -o build/src/panic.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/console.c -o build/src/console.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/proc/process.c -o build/src/proc/process.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/device/device_manager.c -o build/src/device/device_manager.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/device/device_config.c -o build/src/device/device_config.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/kernel.c -o build/src/kernel.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/syscall/syscall.c -o build/src/syscall/syscall.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/log.c -o build/src/log.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/net/netdev.c -o build/src/net/netdev.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/net/lwip_port.c -o build/src/net/lwip_port.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/net/netstack.c -o build/src/net/netstack.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/acpi.c -o build/src/acpi.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/exec/elf.c -o build/src/exec/elf.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/memory/heap.c -o build/src/memory/heap.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/memory/vm.c -o build/src/memory/vm.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/memory/vmm.c -o build/src/memory/vmm.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/memory/pmm.c -o build/src/memory/pmm.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/string.c -o build/src/string.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/drivers/ahci.c -o build/src/drivers/ahci.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/drivers/usb_generic_keyboard.c -o build/src/drivers/usb_generic_keyboard.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/drivers/ata.c -o build/src/drivers/ata.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/drivers/xhci.c -o build/src/drivers/xhci.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/drivers/mouse.c -o build/src/drivers/mouse.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/drivers/block.c -o build/src/drivers/block.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/drivers/pci.c -o build/src/drivers/pci.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/drivers/e1000.c -o build/src/drivers/e1000.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/drivers/usb.c -o build/src/drivers/usb.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/drivers/vga.c -o build/src/drivers/vga.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/drivers/keyboard.c -o build/src/drivers/keyboard.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/drivers/font.c -o build/src/drivers/font.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/drivers/gop.c -o build/src/drivers/gop.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c src/drivers/r8169.c -o build/src/drivers/r8169.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c third_party/lwip/src/core/def.c -o build/third_party/lwip/src/core/def.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c third_party/lwip/src/core/dns.c -o build/third_party/lwip/src/core/dns.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c third_party/lwip/src/core/inet_chksum.c -o build/third_party/lwip/src/core/inet_chksum.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c third_party/lwip/src/core/init.c -o build/third_party/lwip/src/core/init.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c third_party/lwip/src/core/ip.c -o build/third_party/lwip/src/core/ip.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c third_party/lwip/src/core/mem.c -o build/third_party/lwip/src/core/mem.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c third_party/lwip/src/core/memp.c -o build/third_party/lwip/src/core/memp.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c third_party/lwip/src/core/netif.c -o build/third_party/lwip/src/core/netif.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c third_party/lwip/src/core/pbuf.c -o build/third_party/lwip/src/core/pbuf.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c third_party/lwip/src/core/raw.c -o build/third_party/lwip/src/core/raw.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c third_party/lwip/src/core/stats.c -o build/third_party/lwip/src/core/stats.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c third_party/lwip/src/core/sys.c -o build/third_party/lwip/src/core/sys.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c third_party/lwip/src/core/tcp.c -o build/third_party/lwip/src/core/tcp.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c third_party/lwip/src/core/tcp_in.c -o build/third_party/lwip/src/core/tcp_in.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c third_party/lwip/src/core/tcp_out.c -o build/third_party/lwip/src/core/tcp_out.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c third_party/lwip/src/core/timeouts.c -o build/third_party/lwip/src/core/timeouts.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c third_party/lwip/src/core/udp.c -o build/third_party/lwip/src/core/udp.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c third_party/lwip/src/core/ipv4/dhcp.c -o build/third_party/lwip/src/core/ipv4/dhcp.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c third_party/lwip/src/core/ipv4/etharp.c -o build/third_party/lwip/src/core/ipv4/etharp.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c third_party/lwip/src/core/ipv4/icmp.c -o build/third_party/lwip/src/core/ipv4/icmp.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c third_party/lwip/src/core/ipv4/ip4.c -o build/third_party/lwip/src/core/ipv4/ip4.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c third_party/lwip/src/core/ipv4/ip4_addr.c -o build/third_party/lwip/src/core/ipv4/ip4_addr.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c third_party/lwip/src/core/ipv4/ip4_frag.c -o build/third_party/lwip/src/core/ipv4/ip4_frag.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=1 -MMD -MP -c third_party/lwip/src/netif/ethernet.c -o build/third_party/lwip/src/netif/ethernet.o
+nasm -f elf64 -g -F dwarf arch/x86_64/entry.asm -o build/arch/x86_64/entry.o
+ld.lld -m elf_x86_64 -nostdlib -z max-page-size=0x1000 --gc-sections -T linker.ld build/boot/limine_requests.o build/src/smp.o build/src/fs/procfs.o build/src/fs/vfs.o build/src/arch/idt.o build/src/arch/gdt.o build/src/arch/irq.o build/src/arch/timer.o build/src/panic.o build/src/console.o build/src/proc/process.o build/src/device/device_manager.o build/src/device/device_config.o build/src/kernel.o build/src/syscall/syscall.o build/src/log.o build/src/net/netdev.o build/src/net/lwip_port.o build/src/net/netstack.o build/src/acpi.o build/src/exec/elf.o build/src/memory/heap.o build/src/memory/vm.o build/src/memory/vmm.o build/src/memory/pmm.o build/src/string.o build/src/drivers/ahci.o build/src/drivers/usb_generic_keyboard.o build/src/drivers/ata.o build/src/drivers/xhci.o build/src/drivers/mouse.o build/src/drivers/block.o build/src/drivers/pci.o build/src/drivers/e1000.o build/src/drivers/usb.o build/src/drivers/vga.o build/src/drivers/keyboard.o build/src/drivers/font.o build/src/drivers/gop.o build/src/drivers/r8169.o build/third_party/lwip/src/core/def.o build/third_party/lwip/src/core/dns.o build/third_party/lwip/src/core/inet_chksum.o build/third_party/lwip/src/core/init.o build/third_party/lwip/src/core/ip.o build/third_party/lwip/src/core/mem.o build/third_party/lwip/src/core/memp.o build/third_party/lwip/src/core/netif.o build/third_party/lwip/src/core/pbuf.o build/third_party/lwip/src/core/raw.o build/third_party/lwip/src/core/stats.o build/third_party/lwip/src/core/sys.o build/third_party/lwip/src/core/tcp.o build/third_party/lwip/src/core/tcp_in.o build/third_party/lwip/src/core/tcp_out.o build/third_party/lwip/src/core/timeouts.o build/third_party/lwip/src/core/udp.o build/third_party/lwip/src/core/ipv4/dhcp.o build/third_party/lwip/src/core/ipv4/etharp.o build/third_party/lwip/src/core/ipv4/icmp.o build/third_party/lwip/src/core/ipv4/ip4.o build/third_party/lwip/src/core/ipv4/ip4_addr.o build/third_party/lwip/src/core/ipv4/ip4_frag.o build/third_party/lwip/src/netif/ethernet.o build/arch/x86_64/entry.o -o build/npkernel.elf
+/usr/bin/llvm-objcopy-18 --only-keep-debug build/npkernel.elf build/npkernel.debug
+git clone --depth=1 --branch v9.x-binary https://github.com/limine-bootloader/limine.git build/limine
+Cloning into 'build/limine'...
+make -C build/limine limine
+make[2]: Entering directory '/home/ubuntu/npkernel/build/limine'
+cc -g -O2 -pipe -std=c99   limine.c  -o limine
+make[2]: Leaving directory '/home/ubuntu/npkernel/build/limine'
+nasm -f elf64 user/hello.asm -o build/user/hello.o
+ld.lld -m elf_x86_64 -nostdlib -z max-page-size=0x1000 -T user/linker.ld build/user/hello.o -o build/user/hello.elf
+nasm -f elf64 user/mmap.asm -o build/user/mmap.o
+ld.lld -m elf_x86_64 -nostdlib -z max-page-size=0x1000 -T user/linker.ld build/user/mmap.o -o build/user/mmap.elf
+nasm -f elf64 user/fork.asm -o build/user/fork.o
+ld.lld -m elf_x86_64 -nostdlib -z max-page-size=0x1000 -T user/linker.ld build/user/fork.o -o build/user/fork.elf
+nasm -f elf64 -g -F dwarf user/bash_start.asm -o build/user/bash_start.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-builtin -fno-stack-protector -fno-stack-check -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-pie -fno-plt -mno-red-zone -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iuser/include -Iinclude -MMD -MP -c user/bash.c -o build/user/bash.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-builtin -fno-stack-protector -fno-stack-check -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-pie -fno-plt -mno-red-zone -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iuser/include -Iinclude -MMD -MP -c user/libc/syscall.c -o build/user/libc/syscall.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-builtin -fno-stack-protector -fno-stack-check -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-pie -fno-plt -mno-red-zone -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iuser/include -Iinclude -MMD -MP -c user/libc/string.c -o build/user/libc/string.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-builtin -fno-stack-protector -fno-stack-check -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-pie -fno-plt -mno-red-zone -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iuser/include -Iinclude -MMD -MP -c user/libc/unistd.c -o build/user/libc/unistd.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-builtin -fno-stack-protector -fno-stack-check -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-pie -fno-plt -mno-red-zone -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iuser/include -Iinclude -MMD -MP -c user/libc/stdlib.c -o build/user/libc/stdlib.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-builtin -fno-stack-protector -fno-stack-check -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-pie -fno-plt -mno-red-zone -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iuser/include -Iinclude -MMD -MP -c user/libc/stdio.c -o build/user/libc/stdio.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-builtin -fno-stack-protector -fno-stack-check -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-pie -fno-plt -mno-red-zone -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iuser/include -Iinclude -MMD -MP -c user/libc/dirent.c -o build/user/libc/dirent.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-builtin -fno-stack-protector -fno-stack-check -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-pie -fno-plt -mno-red-zone -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iuser/include -Iinclude -MMD -MP -c user/libc/uname.c -o build/user/libc/uname.o
+ld.lld -m elf_x86_64 -nostdlib -z max-page-size=0x1000 -T user/linker.ld build/user/bash_start.o build/user/bash.o build/user/libc/syscall.o build/user/libc/string.o build/user/libc/unistd.o build/user/libc/stdlib.o build/user/libc/stdio.o build/user/libc/dirent.o build/user/libc/uname.o -o build/user/bash.elf
+python3 tools/make_initramfs.py build/initramfs.cpio
+build/initramfs.cpio: 128036 bytes
+cp build/npkernel.elf build/iso_root/boot/npkernel.elf
+cp build/initramfs.cpio build/iso_root/boot/initramfs.cpio
+cp build/limine.conf build/iso_root/boot/limine/limine.conf
+cp build/limine/limine-bios.sys build/iso_root/boot/limine/
+cp build/limine/limine-bios-cd.bin build/iso_root/boot/limine/
+cp build/limine/limine-uefi-cd.bin build/iso_root/boot/limine/
+cp build/limine/BOOTX64.EFI build/iso_root/EFI/BOOT/
+xorriso -as mkisofs -b boot/limine/limine-bios-cd.bin \
+	-no-emul-boot -boot-load-size 4 -boot-info-table \
+	--efi-boot boot/limine/limine-uefi-cd.bin -efi-boot-part \
+	--efi-boot-image --protective-msdos-label build/iso_root -o build/npkernel.iso
+xorriso 1.5.6 : RockRidge filesystem manipulator, libburnia project.
+
+Drive current: -outdev 'stdio:build/npkernel.iso'
+Media current: stdio file, overwriteable
+Media status : is blank
+Media summary: 0 sessions, 0 data blocks, 0 data, 36.9g free
+Added to ISO image: directory '/'='/home/ubuntu/npkernel/build/iso_root'
+xorriso : UPDATE :      11 files added in 1 seconds
+xorriso : UPDATE :      11 files added in 1 seconds
+ISO image produced: 2470 sectors
+Written to medium : 2470 sectors at LBA 0
+Writing to 'stdio:build/npkernel.iso' completed successfully.
+
+build/limine/limine bios-install build/npkernel.iso
+Physical block size of 512 bytes.
+Installing to GPT. Logical block size of 512 bytes.
+Secondary header at LBA 0x2697.
+Secondary header valid.
+Detected ISOHYBRID with a GUID partition table (GPT).
+Converting to MBR for improved compatibility...
+Conversion successful.
+No active partition found, some systems may not boot.
+Setting partition 1 as active to work around the issue...
+Installing to MBR.
+Stage 2 to be located at 0x200 and 0x2800.
+Reminder: Remember to copy the limine-bios.sys file in either
+          the root, /boot, /limine, or /boot/limine directories of
+          one of the partitions on the device, or boot will fail!
+Limine BIOS stages installed successfully!
+make[1]: Leaving directory '/home/ubuntu/npkernel'
+FAIL: gateway_arp_request, gateway_arp_reply, gateway_icmp_echo_roundtrip, dhcp_bound_log, ping_success_log, rx_tx_counters_nonzero; evidence: docs/network-qemu-20261210-183748.log, docs/network-qemu-20261210-183748.pcap, docs/network-qemu-20261210-183748.json
+{
+  "date": "20261210-183748",
+  "command": [
+    "qemu-system-x86_64",
+    "-M",
+    "q35",
+    "-m",
+    "512M",
+    "-smp",
+    "1",
+    "-cdrom",
+    "/home/ubuntu/npkernel/build/npkernel.iso",
+    "-display",
+    "none",
+    "-serial",
+    "file:/tmp/npk-net-qemu-_1vsgbwh/serial.log",
+    "-netdev",
+    "user,id=n0",
+    "-device",
+    "e1000,netdev=n0",
+    "-object",
+    "filter-dump,id=f0,netdev=n0,file=/tmp/npk-net-qemu-_1vsgbwh/capture.pcap",
+    "-no-reboot",
+    "-no-shutdown"
+  ],
+  "serial_log": "docs/network-qemu-20261210-183748.log",
+  "pcap": "docs/network-qemu-20261210-183748.pcap",
+  "pcap_summary": {
+    "frames": 5,
+    "dhcp": [
+      {
+        "xid": "00000000",
+        "type": 1,
+        "chaddr": "52:54:00:12:34:56",
+        "source_port": 68,
+        "dest_port": 67,
+        "source_ip": "0.0.0.0",
+        "dest_ip": "255.255.255.255"
+      },
+      {
+        "xid": "00000000",
+        "type": 2,
+        "chaddr": "52:54:00:12:34:56",
+        "source_port": 67,
+        "dest_port": 68,
+        "source_ip": "10.0.2.2",
+        "dest_ip": "255.255.255.255"
+      },
+      {
+        "xid": "00000000",
+        "type": 3,
+        "chaddr": "52:54:00:12:34:56",
+        "source_port": 68,
+        "dest_port": 67,
+        "source_ip": "0.0.0.0",
+        "dest_ip": "255.255.255.255"
+      },
+      {
+        "xid": "00000000",
+        "type": 5,
+        "chaddr": "52:54:00:12:34:56",
+        "source_port": 67,
+        "dest_port": 68,
+        "source_ip": "10.0.2.2",
+        "dest_ip": "255.255.255.255"
+      }
+    ],
+    "dhcp_dora_xids": [
+      "00000000"
+    ],
+    "arp": [
+      {
+        "op": 1,
+        "sender_ip": "0.0.0.0",
+        "target_ip": "10.0.2.15",
+        "sender_mac": "52:54:00:12:34:56"
+      }
+    ],
+    "gateway_arp_requests": [],
+    "gateway_arp_replies": [],
+    "icmp": [],
+    "gateway_echo_requests": [],
+    "gateway_echo_replies": [],
+    "matched_echo": []
+  },
+  "missing_serial_markers": [
+    "DHCP bound IP=",
+    "gateway ARP+ICMP echo succeeded",
+    "RX packet counter",
+    "TX packet counter"
+  ],
+  "netdev_counters": {
+    "rx_packets": null,
+    "tx_packets": null
+  },
+  "checks": {
+    "dhcp_dora": true,
+    "gateway_arp_request": false,
+    "gateway_arp_reply": false,
+    "gateway_icmp_echo_roundtrip": false,
+    "dhcp_bound_log": false,
+    "ping_success_log": false,
+    "rx_tx_counters_nonzero": false
+  }
+}
+make[1]: Entering directory '/home/ubuntu/npkernel'
+rm -rf build
+make[1]: Leaving directory '/home/ubuntu/npkernel'
+make[1]: Entering directory '/home/ubuntu/npkernel'
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c boot/limine_requests.c -o build/boot/limine_requests.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/smp.c -o build/src/smp.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/fs/procfs.c -o build/src/fs/procfs.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/fs/vfs.c -o build/src/fs/vfs.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/arch/idt.c -o build/src/arch/idt.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/arch/gdt.c -o build/src/arch/gdt.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/arch/irq.c -o build/src/arch/irq.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/arch/timer.c -o build/src/arch/timer.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/panic.c -o build/src/panic.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/console.c -o build/src/console.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/proc/process.c -o build/src/proc/process.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/device/device_manager.c -o build/src/device/device_manager.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/device/device_config.c -o build/src/device/device_config.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/kernel.c -o build/src/kernel.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/syscall/syscall.c -o build/src/syscall/syscall.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/log.c -o build/src/log.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/net/netdev.c -o build/src/net/netdev.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/net/lwip_port.c -o build/src/net/lwip_port.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/net/netstack.c -o build/src/net/netstack.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/acpi.c -o build/src/acpi.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/exec/elf.c -o build/src/exec/elf.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/memory/heap.c -o build/src/memory/heap.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/memory/vm.c -o build/src/memory/vm.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/memory/vmm.c -o build/src/memory/vmm.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/memory/pmm.c -o build/src/memory/pmm.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/string.c -o build/src/string.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/drivers/ahci.c -o build/src/drivers/ahci.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/drivers/usb_generic_keyboard.c -o build/src/drivers/usb_generic_keyboard.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/drivers/ata.c -o build/src/drivers/ata.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/drivers/xhci.c -o build/src/drivers/xhci.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/drivers/mouse.c -o build/src/drivers/mouse.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/drivers/block.c -o build/src/drivers/block.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/drivers/pci.c -o build/src/drivers/pci.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/drivers/e1000.c -o build/src/drivers/e1000.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/drivers/usb.c -o build/src/drivers/usb.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/drivers/vga.c -o build/src/drivers/vga.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/drivers/keyboard.c -o build/src/drivers/keyboard.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/drivers/font.c -o build/src/drivers/font.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/drivers/gop.c -o build/src/drivers/gop.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/drivers/r8169.c -o build/src/drivers/r8169.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c third_party/lwip/src/core/def.c -o build/third_party/lwip/src/core/def.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c third_party/lwip/src/core/dns.c -o build/third_party/lwip/src/core/dns.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c third_party/lwip/src/core/inet_chksum.c -o build/third_party/lwip/src/core/inet_chksum.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c third_party/lwip/src/core/init.c -o build/third_party/lwip/src/core/init.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c third_party/lwip/src/core/ip.c -o build/third_party/lwip/src/core/ip.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c third_party/lwip/src/core/mem.c -o build/third_party/lwip/src/core/mem.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c third_party/lwip/src/core/memp.c -o build/third_party/lwip/src/core/memp.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c third_party/lwip/src/core/netif.c -o build/third_party/lwip/src/core/netif.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c third_party/lwip/src/core/pbuf.c -o build/third_party/lwip/src/core/pbuf.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c third_party/lwip/src/core/raw.c -o build/third_party/lwip/src/core/raw.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c third_party/lwip/src/core/stats.c -o build/third_party/lwip/src/core/stats.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c third_party/lwip/src/core/sys.c -o build/third_party/lwip/src/core/sys.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c third_party/lwip/src/core/tcp.c -o build/third_party/lwip/src/core/tcp.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c third_party/lwip/src/core/tcp_in.c -o build/third_party/lwip/src/core/tcp_in.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c third_party/lwip/src/core/tcp_out.c -o build/third_party/lwip/src/core/tcp_out.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c third_party/lwip/src/core/timeouts.c -o build/third_party/lwip/src/core/timeouts.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c third_party/lwip/src/core/udp.c -o build/third_party/lwip/src/core/udp.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c third_party/lwip/src/core/ipv4/dhcp.c -o build/third_party/lwip/src/core/ipv4/dhcp.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c third_party/lwip/src/core/ipv4/etharp.c -o build/third_party/lwip/src/core/ipv4/etharp.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c third_party/lwip/src/core/ipv4/icmp.c -o build/third_party/lwip/src/core/ipv4/icmp.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c third_party/lwip/src/core/ipv4/ip4.c -o build/third_party/lwip/src/core/ipv4/ip4.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c third_party/lwip/src/core/ipv4/ip4_addr.c -o build/third_party/lwip/src/core/ipv4/ip4_addr.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c third_party/lwip/src/core/ipv4/ip4_frag.c -o build/third_party/lwip/src/core/ipv4/ip4_frag.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c third_party/lwip/src/netif/ethernet.c -o build/third_party/lwip/src/netif/ethernet.o
+nasm -f elf64 -g -F dwarf arch/x86_64/entry.asm -o build/arch/x86_64/entry.o
+ld.lld -m elf_x86_64 -nostdlib -z max-page-size=0x1000 --gc-sections -T linker.ld build/boot/limine_requests.o build/src/smp.o build/src/fs/procfs.o build/src/fs/vfs.o build/src/arch/idt.o build/src/arch/gdt.o build/src/arch/irq.o build/src/arch/timer.o build/src/panic.o build/src/console.o build/src/proc/process.o build/src/device/device_manager.o build/src/device/device_config.o build/src/kernel.o build/src/syscall/syscall.o build/src/log.o build/src/net/netdev.o build/src/net/lwip_port.o build/src/net/netstack.o build/src/acpi.o build/src/exec/elf.o build/src/memory/heap.o build/src/memory/vm.o build/src/memory/vmm.o build/src/memory/pmm.o build/src/string.o build/src/drivers/ahci.o build/src/drivers/usb_generic_keyboard.o build/src/drivers/ata.o build/src/drivers/xhci.o build/src/drivers/mouse.o build/src/drivers/block.o build/src/drivers/pci.o build/src/drivers/e1000.o build/src/drivers/usb.o build/src/drivers/vga.o build/src/drivers/keyboard.o build/src/drivers/font.o build/src/drivers/gop.o build/src/drivers/r8169.o build/third_party/lwip/src/core/def.o build/third_party/lwip/src/core/dns.o build/third_party/lwip/src/core/inet_chksum.o build/third_party/lwip/src/core/init.o build/third_party/lwip/src/core/ip.o build/third_party/lwip/src/core/mem.o build/third_party/lwip/src/core/memp.o build/third_party/lwip/src/core/netif.o build/third_party/lwip/src/core/pbuf.o build/third_party/lwip/src/core/raw.o build/third_party/lwip/src/core/stats.o build/third_party/lwip/src/core/sys.o build/third_party/lwip/src/core/tcp.o build/third_party/lwip/src/core/tcp_in.o build/third_party/lwip/src/core/tcp_out.o build/third_party/lwip/src/core/timeouts.o build/third_party/lwip/src/core/udp.o build/third_party/lwip/src/core/ipv4/dhcp.o build/third_party/lwip/src/core/ipv4/etharp.o build/third_party/lwip/src/core/ipv4/icmp.o build/third_party/lwip/src/core/ipv4/ip4.o build/third_party/lwip/src/core/ipv4/ip4_addr.o build/third_party/lwip/src/core/ipv4/ip4_frag.o build/third_party/lwip/src/netif/ethernet.o build/arch/x86_64/entry.o -o build/npkernel.elf
+/usr/bin/llvm-objcopy-18 --only-keep-debug build/npkernel.elf build/npkernel.debug
+git clone --depth=1 --branch v9.x-binary https://github.com/limine-bootloader/limine.git build/limine
+Cloning into 'build/limine'...
+make -C build/limine limine
+make[2]: Entering directory '/home/ubuntu/npkernel/build/limine'
+cc -g -O2 -pipe -std=c99   limine.c  -o limine
+make[2]: Leaving directory '/home/ubuntu/npkernel/build/limine'
+nasm -f elf64 user/hello.asm -o build/user/hello.o
+ld.lld -m elf_x86_64 -nostdlib -z max-page-size=0x1000 -T user/linker.ld build/user/hello.o -o build/user/hello.elf
+nasm -f elf64 user/mmap.asm -o build/user/mmap.o
+ld.lld -m elf_x86_64 -nostdlib -z max-page-size=0x1000 -T user/linker.ld build/user/mmap.o -o build/user/mmap.elf
+nasm -f elf64 user/fork.asm -o build/user/fork.o
+ld.lld -m elf_x86_64 -nostdlib -z max-page-size=0x1000 -T user/linker.ld build/user/fork.o -o build/user/fork.elf
+nasm -f elf64 -g -F dwarf user/bash_start.asm -o build/user/bash_start.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-builtin -fno-stack-protector -fno-stack-check -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-pie -fno-plt -mno-red-zone -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iuser/include -Iinclude -MMD -MP -c user/bash.c -o build/user/bash.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-builtin -fno-stack-protector -fno-stack-check -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-pie -fno-plt -mno-red-zone -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iuser/include -Iinclude -MMD -MP -c user/libc/syscall.c -o build/user/libc/syscall.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-builtin -fno-stack-protector -fno-stack-check -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-pie -fno-plt -mno-red-zone -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iuser/include -Iinclude -MMD -MP -c user/libc/string.c -o build/user/libc/string.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-builtin -fno-stack-protector -fno-stack-check -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-pie -fno-plt -mno-red-zone -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iuser/include -Iinclude -MMD -MP -c user/libc/unistd.c -o build/user/libc/unistd.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-builtin -fno-stack-protector -fno-stack-check -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-pie -fno-plt -mno-red-zone -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iuser/include -Iinclude -MMD -MP -c user/libc/stdlib.c -o build/user/libc/stdlib.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-builtin -fno-stack-protector -fno-stack-check -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-pie -fno-plt -mno-red-zone -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iuser/include -Iinclude -MMD -MP -c user/libc/stdio.c -o build/user/libc/stdio.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-builtin -fno-stack-protector -fno-stack-check -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-pie -fno-plt -mno-red-zone -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iuser/include -Iinclude -MMD -MP -c user/libc/dirent.c -o build/user/libc/dirent.o
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-builtin -fno-stack-protector -fno-stack-check -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-pie -fno-plt -mno-red-zone -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iuser/include -Iinclude -MMD -MP -c user/libc/uname.c -o build/user/libc/uname.o
+ld.lld -m elf_x86_64 -nostdlib -z max-page-size=0x1000 -T user/linker.ld build/user/bash_start.o build/user/bash.o build/user/libc/syscall.o build/user/libc/string.o build/user/libc/unistd.o build/user/libc/stdlib.o build/user/libc/stdio.o build/user/libc/dirent.o build/user/libc/uname.o -o build/user/bash.elf
+python3 tools/make_initramfs.py build/initramfs.cpio
+build/initramfs.cpio: 128036 bytes
+cp build/npkernel.elf build/iso_root/boot/npkernel.elf
+cp build/initramfs.cpio build/iso_root/boot/initramfs.cpio
+cp build/limine.conf build/iso_root/boot/limine/limine.conf
+cp build/limine/limine-bios.sys build/iso_root/boot/limine/
+cp build/limine/limine-bios-cd.bin build/iso_root/boot/limine/
+cp build/limine/limine-uefi-cd.bin build/iso_root/boot/limine/
+cp build/limine/BOOTX64.EFI build/iso_root/EFI/BOOT/
+xorriso -as mkisofs -b boot/limine/limine-bios-cd.bin \
+	-no-emul-boot -boot-load-size 4 -boot-info-table \
+	--efi-boot boot/limine/limine-uefi-cd.bin -efi-boot-part \
+	--efi-boot-image --protective-msdos-label build/iso_root -o build/npkernel.iso
+xorriso 1.5.6 : RockRidge filesystem manipulator, libburnia project.
+
+Drive current: -outdev 'stdio:build/npkernel.iso'
+Media current: stdio file, overwriteable
+Media status : is blank
+Media summary: 0 sessions, 0 data blocks, 0 data, 36.9g free
+Added to ISO image: directory '/'='/home/ubuntu/npkernel/build/iso_root'
+xorriso : UPDATE :      11 files added in 1 seconds
+xorriso : UPDATE :      11 files added in 1 seconds
+ISO image produced: 2468 sectors
+Written to medium : 2468 sectors at LBA 0
+Writing to 'stdio:build/npkernel.iso' completed successfully.
+
+build/limine/limine bios-install build/npkernel.iso
+Physical block size of 512 bytes.
+Installing to GPT. Logical block size of 512 bytes.
+Secondary header at LBA 0x268f.
+Secondary header valid.
+Detected ISOHYBRID with a GUID partition table (GPT).
+Converting to MBR for improved compatibility...
+Conversion successful.
+No active partition found, some systems may not boot.
+Setting partition 1 as active to work around the issue...
+Installing to MBR.
+Stage 2 to be located at 0x200 and 0x2800.
+Reminder: Remember to copy the limine-bios.sys file in either
+          the root, /boot, /limine, or /boot/limine directories of
+          one of the partitions on the device, or boot will fail!
+Limine BIOS stages installed successfully!
+make[1]: Leaving directory '/home/ubuntu/npkernel'
+make: *** [Makefile:237: test-net-qemu] Error 1

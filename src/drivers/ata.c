@@ -28,6 +28,21 @@
 
 static ata_device_info_t primary;
 
+static int ata_block_read(void *context, uint64_t lba, uint32_t count, void *buffer) {
+    (void)context;
+    return ata_read_sectors(lba, count, buffer);
+}
+
+static int ata_block_write(void *context, uint64_t lba, uint32_t count, const void *buffer) {
+    (void)context;
+    return ata_write_sectors(lba, count, buffer);
+}
+
+static int ata_block_flush(void *context) {
+    (void)context;
+    return ata_flush_cache();
+}
+
 static void io_wait(void) { (void)inb(0x80); (void)inb(0x80); (void)inb(0x80); (void)inb(0x80); }
 static uint8_t status(void) { return inb(ATA_STATUS); }
 
@@ -77,8 +92,20 @@ static int identify(void) {
 void ata_init(void) {
     memset(&primary, 0, sizeof(primary));
     int result = identify();
-    if (result == 0) LOG_INFOF("ata", "primary sectors", primary.sectors);
-    else LOG_INFOF("ata", "primary device unavailable", (uint64_t)(uint32_t)(-result));
+    if (result == 0) {
+        LOG_INFOF("ata", "primary sectors", primary.sectors);
+        npk_block_device_t device = {
+            .info = { .present = true, .writable = primary.writable,
+                      .sectors = primary.sectors, .name = "ATA PIO" },
+            .read = ata_block_read,
+            .write = ata_block_write,
+            .flush = ata_block_flush,
+            .context = NULL
+        };
+        (void)block_register_primary(&device, NPK_BLOCK_PRIORITY_ATA_PIO);
+    } else {
+        LOG_INFOF("ata", "primary device unavailable", (uint64_t)(uint32_t)(-result));
+    }
 }
 
 const ata_device_info_t *ata_primary_info(void) { return &primary; }
@@ -132,4 +159,13 @@ int ata_write_sectors(uint64_t lba, uint32_t count, const void *buffer) {
         if (wait_not_busy() != 0) return -5;
     }
     return 0;
+}
+
+int ata_flush_cache(void) {
+    if (!primary.present || !primary.writable) return -19;
+    if (wait_not_busy() != 0) return -5;
+    outb(ATA_DRIVE, 0xe0);
+    io_wait();
+    outb(ATA_COMMAND, ATA_CMD_CACHE_FLUSH);
+    return wait_not_busy();
 }

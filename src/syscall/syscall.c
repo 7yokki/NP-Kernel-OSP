@@ -7,6 +7,7 @@
 #include <npk/memory.h>
 #include <npk/process.h>
 #include <npk/usb.h>
+#include <npk/socket.h>
 #include <npk/string.h>
 #include <npk/syscall.h>
 #include <npk/timer.h>
@@ -15,7 +16,6 @@
 #include <npk/keyboard.h>
 
 extern void syscall_entry(void);
-static process_t *current_process;
 
 #define EFAULT 14
 #define EBADF 9
@@ -33,6 +33,11 @@ static process_t *current_process;
 #define EPERM 1
 #define ENOTTY 25
 #define EOVERFLOW 75
+#define EPROTONOSUPPORT 93
+#define EAFNOSUPPORT 97
+#define ENOPROTOOPT 92
+#define EOPNOTSUPP 95
+#define EMSGSIZE 90
 #define WNOHANG 1ULL
 #define IOV_MAX_NPK 1024U
 #define ARCH_SET_GS 0x1001U
@@ -82,9 +87,11 @@ static size_t tty_input_offset;
 static char tty_echo_sequence[4];
 static size_t tty_echo_length;
 static size_t tty_echo_expected;
+static bool ring3_socket_http_marker;
 
 static uint64_t neg_errno(uint64_t error) { return (uint64_t)(-(int64_t)error); }
 static int process_handle_for_fd(const process_t *process, int fd);
+static int process_install_fd(process_t *process, int handle, int minimum, uint32_t flags);
 
 static bool copy_user_string(vaddr_t user, char *kernel, size_t capacity) {
     if (kernel == NULL || capacity == 0 || !vmm_is_user_range(user, 1)) return false;
@@ -114,6 +121,28 @@ static uint64_t sys_write(uint64_t fd, vaddr_t user_buffer, uint64_t count) {
         if (!vmm_copyin(chunk, user_buffer + written, (size_t)amount)) return neg_errno(EFAULT);
         if (handle == 1 || handle == 2) {
             console_write_n(chunk, (size_t)amount);
+            if (handle == 2 && amount >= 9) {
+                for (size_t i = 0; i + 9 <= (size_t)amount; ++i) {
+                    if (memcmp(chunk + i, "HTTPS/TLS", 9) == 0) {
+                        log_message(LOG_INFO, "curl", "ring3_stderr_https_rejected: unsupported scheme reported");
+                        break;
+                    }
+                    if (i + 14 <= (size_t)amount && memcmp(chunk + i, "DNS cozumlemesi", 14) == 0)
+                        log_message(LOG_INFO, "curl", "ring3_stderr_dns_failure");
+                    if (i + 21 <= (size_t)amount && memcmp(chunk + i, "HTTP sunucusuna bag", 19) == 0)
+                        log_message(LOG_INFO, "curl", "ring3_stderr_connect_failure");
+                    if (i + 14 <= (size_t)amount && memcmp(chunk + i, "HTTP yaniti", 11) == 0)
+                        log_message(LOG_INFO, "curl", "ring3_stderr_response_failure");
+                }
+            }
+            if (handle == 1 && amount >= 14) {
+                for (size_t i = 0; i + 14 <= (size_t)amount; ++i) {
+                    if (memcmp(chunk + i, "Example Domain", 14) == 0) {
+                        log_message(LOG_INFO, "curl", "ring3_stdout_example_domain: response body written");
+                        break;
+                    }
+                }
+            }
             written += amount;
             continue;
         }
@@ -123,6 +152,104 @@ static uint64_t sys_write(uint64_t fd, vaddr_t user_buffer, uint64_t count) {
         if ((uint64_t)result < amount) break;
     }
     return written;
+}
+
+static int socket_handle_from_fd(process_t *process, uint64_t fd) {
+    if (!process || fd >= NPK_MAX_FDS) return -1;
+    int handle = process_handle_for_fd(process, (int)fd);
+    return handle < 0 ? -1 : handle;
+}
+
+static uint64_t sys_socket(uint64_t raw_domain, uint64_t raw_type, uint64_t raw_protocol) {
+    process_t *process = process_current();
+    int domain = (int)raw_domain, type = (int)(raw_type & 0xfU), protocol = (int)raw_protocol;
+    uint64_t flags = raw_type & ~0xfULL;
+    if (!process) return neg_errno(EFAULT);
+    if (domain != NPK_AF_INET) return neg_errno(EAFNOSUPPORT);
+    if (flags & ~(uint64_t)(NPK_SOCK_NONBLOCK | NPK_SOCK_CLOEXEC)) return neg_errno(EINVAL);
+    if (type != NPK_SOCK_STREAM && type != NPK_SOCK_DGRAM) return neg_errno(EPROTONOSUPPORT);
+    if (protocol != 0 && !((type == NPK_SOCK_STREAM && protocol == NPK_IPPROTO_TCP) ||
+                           (type == NPK_SOCK_DGRAM && protocol == NPK_IPPROTO_UDP)))
+        return neg_errno(EPROTONOSUPPORT);
+    int handle = vfs_socket_create(type, protocol, (flags & NPK_SOCK_NONBLOCK) != 0);
+    if (handle < 0) return (uint64_t)handle;
+    int fd = process_install_fd(process, handle, 3, (flags & NPK_SOCK_CLOEXEC) ? 1U : 0U);
+    if (fd < 0) { (void)vfs_close(handle); return neg_errno(EMFILE); }
+    return (uint64_t)fd;
+}
+
+static uint64_t sys_connect(uint64_t raw_fd, vaddr_t user_address, uint64_t address_length) {
+    process_t *process = process_current();
+    int handle = socket_handle_from_fd(process, raw_fd);
+    if (handle < 0) return neg_errno(EBADF);
+    if (address_length < NPK_SOCKADDR_IN_SIZE) return neg_errno(EINVAL);
+    if (!vmm_is_user_range(user_address, NPK_SOCKADDR_IN_SIZE)) return neg_errno(EFAULT);
+    npk_sockaddr_in_t address;
+    if (!vmm_copyin(&address, user_address, sizeof(address))) return neg_errno(EFAULT);
+    if (address.family != NPK_AF_INET) return neg_errno(EAFNOSUPPORT);
+    int result = vfs_socket_connect(handle, address.address_be, address.port_be);
+    return result < 0 ? (uint64_t)result : 0;
+}
+
+static uint64_t sys_sendto(uint64_t raw_fd, vaddr_t user_buffer, uint64_t length,
+                           uint64_t raw_flags, vaddr_t user_destination, uint64_t destination_length) {
+    int handle = socket_handle_from_fd(process_current(), raw_fd);
+    if (handle < 0) return neg_errno(EBADF);
+    if (raw_flags & ~0x4040ULL) return neg_errno(EOPNOTSUPP); /* DONTWAIT, NOSIGNAL */
+    if (length > IO_CHUNK) return neg_errno(EMSGSIZE);
+    if (!vmm_is_user_range(user_buffer, length)) return neg_errno(EFAULT);
+    uint8_t buffer[IO_CHUNK];
+    if (length && !vmm_copyin(buffer, user_buffer, (size_t)length)) return neg_errno(EFAULT);
+    bool has_destination = user_destination != 0;
+    uint32_t address_be = 0;
+    uint16_t port_be = 0;
+    if (has_destination) {
+        if (destination_length < NPK_SOCKADDR_IN_SIZE ||
+            !vmm_is_user_range(user_destination, NPK_SOCKADDR_IN_SIZE)) return neg_errno(EFAULT);
+        npk_sockaddr_in_t destination;
+        if (!vmm_copyin(&destination, user_destination, sizeof(destination))) return neg_errno(EFAULT);
+        if (destination.family != NPK_AF_INET) return neg_errno(EAFNOSUPPORT);
+        address_be = destination.address_be;
+        port_be = destination.port_be;
+    }
+    ssize_t result = vfs_socket_sendto(handle, buffer, (size_t)length, has_destination,
+                                       address_be, port_be);
+    return (uint64_t)result;
+}
+
+static uint64_t sys_recvfrom(uint64_t raw_fd, vaddr_t user_buffer, uint64_t length,
+                             uint64_t raw_flags, vaddr_t user_source, vaddr_t user_source_length) {
+    int handle = socket_handle_from_fd(process_current(), raw_fd);
+    if (handle < 0) return neg_errno(EBADF);
+    if (raw_flags & ~0x40ULL) return neg_errno(EOPNOTSUPP); /* MSG_DONTWAIT */
+    if (length > IO_CHUNK) return neg_errno(EMSGSIZE);
+    if (!vmm_is_user_range(user_buffer, length)) return neg_errno(EFAULT);
+    uint32_t caller_length = 0;
+    if (user_source && (!user_source_length ||
+        !vmm_is_user_range(user_source, NPK_SOCKADDR_IN_SIZE) ||
+        !vmm_is_user_range(user_source_length, sizeof(caller_length)) ||
+        !vmm_copyin(&caller_length, user_source_length, sizeof(caller_length)))) return neg_errno(EFAULT);
+    uint8_t buffer[IO_CHUNK];
+    uint32_t address_be = 0;
+    uint16_t port_be = 0;
+    ssize_t result = vfs_socket_recvfrom(handle, buffer, (size_t)length, (raw_flags & 0x40U) != 0,
+                                         user_source ? &address_be : NULL,
+                                         user_source ? &port_be : NULL);
+    if (result < 0) return (uint64_t)result;
+    if (result && !vmm_copyout(user_buffer, buffer, (size_t)result)) return neg_errno(EFAULT);
+    if (user_source) {
+        npk_sockaddr_in_t source = { .family = NPK_AF_INET, .port_be = port_be,
+                                     .address_be = address_be, .zero = {0} };
+        size_t amount = caller_length < sizeof(source) ? caller_length : sizeof(source);
+        if (amount && !vmm_copyout(user_source, &source, amount)) return neg_errno(EFAULT);
+        uint32_t actual_length = sizeof(source);
+        if (!vmm_copyout(user_source_length, &actual_length, sizeof(actual_length))) return neg_errno(EFAULT);
+    }
+    return (uint64_t)result;
+}
+
+static uint64_t sys_socket_option(uint64_t raw_fd) {
+    return socket_handle_from_fd(process_current(), raw_fd) < 0 ? neg_errno(EBADF) : neg_errno(ENOPROTOOPT);
 }
 
 typedef struct {
@@ -332,6 +459,11 @@ static uint64_t sys_read(uint64_t fd, vaddr_t user_buffer, uint64_t count) {
         if (result < 0) return total ? total : (uint64_t)result;
         if (result == 0) break;
         if (!vmm_copyout(user_buffer + total, chunk, (size_t)result)) return neg_errno(EFAULT);
+        if (!ring3_socket_http_marker && vfs_is_socket(handle) && result >= 12 &&
+            memcmp(chunk, "HTTP/1.1 200", 12) == 0) {
+            ring3_socket_http_marker = true;
+            log_message(LOG_INFO, "socket", "ring3_socket_read_http_status: HTTP/1.1 200 copied to userspace");
+        }
         total += (uint64_t)result;
         if ((uint64_t)result < amount) break;
     }
@@ -491,8 +623,15 @@ static uint64_t sys_fcntl(uint64_t raw_fd, uint64_t command, uint64_t argument) 
         case F_DUPFD_CLOEXEC: return sys_dup(raw_fd, (int)argument, 1U);
         case F_GETFD: return process->fd_flags[fd] & 1U;
         case F_SETFD: process->fd_flags[fd] = (uint32_t)argument & 1U; return 0;
-        case F_GETFL: return 0x800ULL; /* VFS operations are non-blocking by design. */
-        case F_SETFL: return 0;
+        case F_GETFL: {
+            int handle = process_handle_for_fd(process, fd);
+            return vfs_socket_nonblock(handle) ? 0x800ULL : 0;
+        }
+        case F_SETFL: {
+            int handle = process_handle_for_fd(process, fd);
+            (void)vfs_socket_set_nonblock(handle, (argument & 0x800ULL) != 0);
+            return 0;
+        }
         default: return neg_errno(EINVAL);
     }
 }
@@ -1127,6 +1266,14 @@ uint64_t syscall_dispatch(syscall_frame_t *frame) {
     switch (frame->rax) {
         case NPK_SYS_READ: return sys_read(frame->rdi, frame->rsi, frame->rdx);
         case NPK_SYS_WRITE: return sys_write(frame->rdi, frame->rsi, frame->rdx);
+        case NPK_SYS_SOCKET: return sys_socket(frame->rdi, frame->rsi, frame->rdx);
+        case NPK_SYS_CONNECT: return sys_connect(frame->rdi, frame->rsi, frame->rdx);
+        case NPK_SYS_SENDTO: return sys_sendto(frame->rdi, frame->rsi, frame->rdx,
+                                                frame->r10, frame->r8, frame->r9);
+        case NPK_SYS_RECVFROM: return sys_recvfrom(frame->rdi, frame->rsi, frame->rdx,
+                                                    frame->r10, frame->r8, frame->r9);
+        case NPK_SYS_SETSOCKOPT:
+        case NPK_SYS_GETSOCKOPT: return sys_socket_option(frame->rdi);
         case NPK_SYS_READV: return sys_readv(frame->rdi, frame->rsi, frame->rdx);
         case NPK_SYS_WRITEV: return sys_writev(frame->rdi, frame->rsi, frame->rdx);
         case NPK_SYS_STAT: return sys_stat_path(frame->rdi, frame->rsi);
@@ -1179,7 +1326,7 @@ uint64_t syscall_dispatch(syscall_frame_t *frame) {
             if ((int64_t)result == -EINTR) (void)process_deliver_pending_signal_syscall(frame);
             return result;
         }
-        case NPK_SYS_GETPID: return current_process ? current_process->pid : 1;
+        case NPK_SYS_GETPID: return process_current() ? process_current()->pid : 1;
         case NPK_SYS_GETTID: return scheduler_current() ? scheduler_current()->tid : 1;
         case NPK_SYS_SET_TID_ADDRESS: return (uint64_t)process_set_tid_address(frame->rdi);
         case NPK_SYS_UNAME: return sys_uname(frame->rdi);
@@ -1191,6 +1338,7 @@ uint64_t syscall_dispatch(syscall_frame_t *frame) {
         case NPK_SYS_CLOCK_GETTIME: return sys_clock_gettime(frame->rdi, frame->rsi);
         case NPK_SYS_EXECVE: return sys_execve(frame);
         case NPK_SYS_EXIT:
+            LOG_INFOF("syscall", "ring3 process exit status", frame->rdi);
             process_exit_thread_current((uint8_t)frame->rdi);
             log_message(LOG_INFO, "syscall", "thread exit syscall completed; yielding to scheduler");
             /* An exiting thread must never return through SYSRET. */
@@ -1275,4 +1423,9 @@ uint64_t syscall_dispatch_asm(uint64_t *raw) {
     return result;
 }
 
-void syscall_set_current_process(process_t *process) { current_process = process; }
+void syscall_set_current_process(process_t *process) { (void)process; }
+#define EPROTONOSUPPORT 93
+#define EAFNOSUPPORT 97
+#define ENOPROTOOPT 92
+#define EOPNOTSUPP 95
+#define EMSGSIZE 90

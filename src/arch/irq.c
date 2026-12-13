@@ -51,8 +51,11 @@ void irq12_dispatch(void) {
 
 uint64_t *irq_timer_dispatch(uint64_t *frame) {
     timer_irq();
-    uint64_t *selected = scheduler_preempt(frame);
+    /* A selected kernel continuation may restore with RET and never return
+     * through this dispatcher. Release the PIC in-service bit before asking
+     * the scheduler to transfer control. IF remains clear in this handler. */
     outb(0x20, 0x20);
+    uint64_t *selected = scheduler_preempt(frame);
     if (selected && selected != frame && scheduler_current() && scheduler_current()->privilege_ring == 0) {
         restore_kernel_frame(selected);
         for (;;) __asm__ volatile("hlt");

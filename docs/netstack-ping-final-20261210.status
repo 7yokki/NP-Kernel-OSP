@@ -1,0 +1,6 @@
+build-check=0
+net-qemu=0
+bash-qemu=0
+usb-qemu=0
+ahci-qemu=0
+default-build=0

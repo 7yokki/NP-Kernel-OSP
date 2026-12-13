@@ -1,0 +1,1109 @@
+.
+├── agent.md
+├── arch
+│   └── x86_64
+│       └── entry.asm
+├── boot
+│   └── limine_requests.c
+├── build
+│   ├── arch
+│   │   └── x86_64
+│   │       └── entry.o
+│   ├── boot
+│   │   ├── limine_requests.d
+│   │   └── limine_requests.o
+│   ├── initramfs.cpio
+│   ├── iso_root
+│   │   ├── boot
+│   │   │   ├── initramfs.cpio
+│   │   │   ├── limine
+│   │   │   │   ├── limine-bios-cd.bin
+│   │   │   │   ├── limine-bios.sys
+│   │   │   │   ├── limine.conf
+│   │   │   │   └── limine-uefi-cd.bin
+│   │   │   └── npkernel.elf
+│   │   └── EFI
+│   │       └── BOOT
+│   │           └── BOOTX64.EFI
+│   ├── limine
+│   │   ├── BOOTAA64.EFI
+│   │   ├── BOOTIA32.EFI
+│   │   ├── BOOTLOONGARCH64.EFI
+│   │   ├── BOOTRISCV64.EFI
+│   │   ├── BOOTX64.EFI
+│   │   ├── install-sh
+│   │   ├── LICENSE
+│   │   ├── limine
+│   │   ├── limine-bios-cd.bin
+│   │   ├── limine-bios-hdd.h
+│   │   ├── limine-bios-pxe.bin
+│   │   ├── limine-bios.sys
+│   │   ├── limine.c
+│   │   ├── limine.exe
+│   │   ├── limine.h
+│   │   ├── limine-uefi-cd.bin
+│   │   └── Makefile
+│   ├── limine.conf
+│   ├── npkernel.debug
+│   ├── npkernel.elf
+│   ├── npkernel.iso
+│   ├── src
+│   │   ├── acpi.d
+│   │   ├── acpi.o
+│   │   ├── arch
+│   │   │   ├── gdt.d
+│   │   │   ├── gdt.o
+│   │   │   ├── idt.d
+│   │   │   ├── idt.o
+│   │   │   ├── irq.d
+│   │   │   ├── irq.o
+│   │   │   ├── timer.d
+│   │   │   └── timer.o
+│   │   ├── console.d
+│   │   ├── console.o
+│   │   ├── device
+│   │   │   ├── device_config.d
+│   │   │   ├── device_config.o
+│   │   │   ├── device_manager.d
+│   │   │   └── device_manager.o
+│   │   ├── drivers
+│   │   │   ├── ahci.d
+│   │   │   ├── ahci.o
+│   │   │   ├── ata.d
+│   │   │   ├── ata.o
+│   │   │   ├── block.d
+│   │   │   ├── block.o
+│   │   │   ├── e1000.d
+│   │   │   ├── e1000.o
+│   │   │   ├── font.d
+│   │   │   ├── font.o
+│   │   │   ├── gop.d
+│   │   │   ├── gop.o
+│   │   │   ├── keyboard.d
+│   │   │   ├── keyboard.o
+│   │   │   ├── mouse.d
+│   │   │   ├── mouse.o
+│   │   │   ├── pci.d
+│   │   │   ├── pci.o
+│   │   │   ├── r8169.d
+│   │   │   ├── r8169.o
+│   │   │   ├── usb.d
+│   │   │   ├── usb_generic_keyboard.d
+│   │   │   ├── usb_generic_keyboard.o
+│   │   │   ├── usb.o
+│   │   │   ├── vga.d
+│   │   │   ├── vga.o
+│   │   │   ├── xhci.d
+│   │   │   └── xhci.o
+│   │   ├── exec
+│   │   │   ├── elf.d
+│   │   │   └── elf.o
+│   │   ├── fs
+│   │   │   ├── procfs.d
+│   │   │   ├── procfs.o
+│   │   │   ├── vfs.d
+│   │   │   └── vfs.o
+│   │   ├── kernel.d
+│   │   ├── kernel.o
+│   │   ├── log.d
+│   │   ├── log.o
+│   │   ├── memory
+│   │   │   ├── heap.d
+│   │   │   ├── heap.o
+│   │   │   ├── pmm.d
+│   │   │   ├── pmm.o
+│   │   │   ├── vm.d
+│   │   │   ├── vmm.d
+│   │   │   ├── vmm.o
+│   │   │   └── vm.o
+│   │   ├── net
+│   │   │   ├── lwip_port.d
+│   │   │   ├── lwip_port.o
+│   │   │   ├── netdev.d
+│   │   │   ├── netdev.o
+│   │   │   ├── netstack.d
+│   │   │   ├── netstack.o
+│   │   │   ├── socket.d
+│   │   │   └── socket.o
+│   │   ├── panic.d
+│   │   ├── panic.o
+│   │   ├── proc
+│   │   │   ├── process.d
+│   │   │   └── process.o
+│   │   ├── smp.d
+│   │   ├── smp.o
+│   │   ├── string.d
+│   │   ├── string.o
+│   │   └── syscall
+│   │       ├── syscall.d
+│   │       └── syscall.o
+│   ├── third_party
+│   │   └── lwip
+│   │       └── src
+│   │           ├── core
+│   │           │   ├── def.d
+│   │           │   ├── def.o
+│   │           │   ├── dns.d
+│   │           │   ├── dns.o
+│   │           │   ├── inet_chksum.d
+│   │           │   ├── inet_chksum.o
+│   │           │   ├── init.d
+│   │           │   ├── init.o
+│   │           │   ├── ip.d
+│   │           │   ├── ip.o
+│   │           │   ├── ipv4
+│   │           │   │   ├── dhcp.d
+│   │           │   │   ├── dhcp.o
+│   │           │   │   ├── etharp.d
+│   │           │   │   ├── etharp.o
+│   │           │   │   ├── icmp.d
+│   │           │   │   ├── icmp.o
+│   │           │   │   ├── ip4_addr.d
+│   │           │   │   ├── ip4_addr.o
+│   │           │   │   ├── ip4.d
+│   │           │   │   ├── ip4_frag.d
+│   │           │   │   ├── ip4_frag.o
+│   │           │   │   └── ip4.o
+│   │           │   ├── mem.d
+│   │           │   ├── mem.o
+│   │           │   ├── memp.d
+│   │           │   ├── memp.o
+│   │           │   ├── netif.d
+│   │           │   ├── netif.o
+│   │           │   ├── pbuf.d
+│   │           │   ├── pbuf.o
+│   │           │   ├── raw.d
+│   │           │   ├── raw.o
+│   │           │   ├── stats.d
+│   │           │   ├── stats.o
+│   │           │   ├── sys.d
+│   │           │   ├── sys.o
+│   │           │   ├── tcp.d
+│   │           │   ├── tcp_in.d
+│   │           │   ├── tcp_in.o
+│   │           │   ├── tcp.o
+│   │           │   ├── tcp_out.d
+│   │           │   ├── tcp_out.o
+│   │           │   ├── timeouts.d
+│   │           │   ├── timeouts.o
+│   │           │   ├── udp.d
+│   │           │   └── udp.o
+│   │           └── netif
+│   │               ├── ethernet.d
+│   │               └── ethernet.o
+│   └── user
+│       ├── bash.d
+│       ├── bash.elf
+│       ├── bash.o
+│       ├── bash_start.o
+│       ├── curl.d
+│       ├── curl.elf
+│       ├── curl.o
+│       ├── curl_start.o
+│       ├── fork.elf
+│       ├── fork.o
+│       ├── hello.elf
+│       ├── hello.o
+│       ├── libc
+│       │   ├── dirent.d
+│       │   ├── dirent.o
+│       │   ├── netdb.d
+│       │   ├── netdb.o
+│       │   ├── socket.d
+│       │   ├── socket.o
+│       │   ├── stdio.d
+│       │   ├── stdio.o
+│       │   ├── stdlib.d
+│       │   ├── stdlib.o
+│       │   ├── string.d
+│       │   ├── string.o
+│       │   ├── syscall.d
+│       │   ├── syscall.o
+│       │   ├── uname.d
+│       │   ├── uname.o
+│       │   ├── unistd.d
+│       │   └── unistd.o
+│       ├── mmap.elf
+│       └── mmap.o
+├── dns.pcap
+├── docs
+│   ├── acpi-research-notes.md
+│   ├── acpi-verification.log
+│   ├── acpi-verification.md
+│   ├── ahci-research.md
+│   ├── argv-stack-debug-notes.md
+│   ├── clone-build-2.log
+│   ├── clone-build.log
+│   ├── clone-futex-production-smoke.log
+│   ├── clone-futex-qemu.log
+│   ├── clone-futex-smoke-build.log
+│   ├── device-manager.md
+│   ├── display-input-smoke.log
+│   ├── dynamic-handoff-smoke.log
+│   ├── elf-adversarial-expanded-run.log
+│   ├── elf-adversarial.md
+│   ├── elf-adversarial-run.log
+│   ├── file-backed-mmap-smoke.log
+│   ├── final-bios-kernel.log
+│   ├── final-bios.log
+│   ├── final-bios-security-fix.log
+│   ├── final-build.log
+│   ├── final-build-security-fix.log
+│   ├── final-check.log
+│   ├── final-kernel-build.log
+│   ├── final-kernel-gates.log
+│   ├── final-production-bios.log
+│   ├── final-production-uefi.log
+│   ├── final-release-bios.log
+│   ├── final-release-persistent.log
+│   ├── final-release-uefi.log
+│   ├── final-uefi-kernel.log
+│   ├── final-uefi-security-fix.log
+│   ├── final-v04-bios.log
+│   ├── final-v04-disk.log
+│   ├── final-v04-pc-disk.log
+│   ├── final-v04-smp2.log
+│   ├── final-v04-uefi.log
+│   ├── futex-build.log
+│   ├── futex-thread-smoke.log
+│   ├── kernel-completion-plan.md
+│   ├── mask-smoke-build.log
+│   ├── mask-smoke-debug-build.log
+│   ├── net-stack-design.md
+│   ├── netstack-dns-build-check.log
+│   ├── netstack-dns-default-build.log
+│   ├── netstack-dns-net-qemu.log
+│   ├── netstack-dns-test-ahci-qemu.log
+│   ├── netstack-dns-test-bash-qemu.log
+│   ├── netstack-dns-test-usb-qemu.log
+│   ├── netstack-ping-final-20261210-ahci-qemu.log
+│   ├── netstack-ping-final-20261210-bash-qemu.log
+│   ├── netstack-ping-final-20261210-build-check.log
+│   ├── netstack-ping-final-20261210-default-build.log
+│   ├── netstack-ping-final-20261210-net-qemu.log
+│   ├── netstack-ping-final-20261210.status
+│   ├── netstack-ping-final-20261210-usb-qemu.log
+│   ├── netstack-tcp-build-check.log
+│   ├── netstack-tcp-default-build.log
+│   ├── netstack-tcp-default-check.log
+│   ├── netstack-tcp-net-qemu.log
+│   ├── netstack-tcp-test-ahci-qemu.log
+│   ├── netstack-tcp-test-bash-qemu.log
+│   ├── netstack-tcp-test-usb-qemu.log
+│   ├── network-pcap-summary-20261210.md
+│   ├── network-qemu-20261210-163331.log
+│   ├── network-qemu-20261210-163331.pcap
+│   ├── network-qemu-20261210-163719.json
+│   ├── network-qemu-20261210-163719.log
+│   ├── network-qemu-20261210-163719.pcap
+│   ├── network-qemu-20261210-163914.json
+│   ├── network-qemu-20261210-163914.log
+│   ├── network-qemu-20261210-163914.pcap
+│   ├── network-qemu-20261210-164158.json
+│   ├── network-qemu-20261210-164158.log
+│   ├── network-qemu-20261210-164158.pcap
+│   ├── network-qemu-20261210-164546.json
+│   ├── network-qemu-20261210-164546.log
+│   ├── network-qemu-20261210-164546.pcap
+│   ├── network-qemu-20261210-164921.json
+│   ├── network-qemu-20261210-164921.log
+│   ├── network-qemu-20261210-164921.pcap
+│   ├── network-qemu-20261210-170112.json
+│   ├── network-qemu-20261210-170112.log
+│   ├── network-qemu-20261210-170112.pcap
+│   ├── network-qemu-20261210-173304.json
+│   ├── network-qemu-20261210-173304.log
+│   ├── network-qemu-20261210-173304.pcap
+│   ├── network-qemu-20261210-173606.json
+│   ├── network-qemu-20261210-173606.log
+│   ├── network-qemu-20261210-173606.pcap
+│   ├── network-qemu-20261210-173912.json
+│   ├── network-qemu-20261210-173912.log
+│   ├── network-qemu-20261210-173912.pcap
+│   ├── network-qemu-20261210-174101.json
+│   ├── network-qemu-20261210-174101.log
+│   ├── network-qemu-20261210-174101.pcap
+│   ├── network-qemu-20261210-174308.json
+│   ├── network-qemu-20261210-174308.log
+│   ├── network-qemu-20261210-174308.pcap
+│   ├── network-qemu-20261210-174605.json
+│   ├── network-qemu-20261210-174605.log
+│   ├── network-qemu-20261210-174605.pcap
+│   ├── network-qemu-20261210-175349.json
+│   ├── network-qemu-20261210-175349.log
+│   ├── network-qemu-20261210-175349.pcap
+│   ├── network-qemu-20261210-181750.json
+│   ├── network-qemu-20261210-181750.log
+│   ├── network-qemu-20261210-181750.pcap
+│   ├── network-qemu-20261210-183332.json
+│   ├── network-qemu-20261210-183332.log
+│   ├── network-qemu-20261210-183332.pcap
+│   ├── network-qemu-20261210-183748.json
+│   ├── network-qemu-20261210-183748.log
+│   ├── network-qemu-20261210-183748.pcap
+│   ├── network-qemu-20261210-184443.json
+│   ├── network-qemu-20261210-184443.log
+│   ├── network-qemu-20261210-184443.pcap
+│   ├── network-qemu-20261210-185200.json
+│   ├── network-qemu-20261210-185200.log
+│   ├── network-qemu-20261210-185200.pcap
+│   ├── network-qemu-20261210-190513.json
+│   ├── network-qemu-20261210-190513.log
+│   ├── network-qemu-20261210-190513.pcap
+│   ├── network-qemu-20261210-191350.json
+│   ├── network-qemu-20261210-191350.log
+│   ├── network-qemu-20261210-191350.pcap
+│   ├── network-qemu-20261210-191837.json
+│   ├── network-qemu-20261210-191837.log
+│   ├── network-qemu-20261210-191837.pcap
+│   ├── network-qemu-20261210-193658.json
+│   ├── network-qemu-20261210-193658.log
+│   ├── network-qemu-20261210-193658.pcap
+│   ├── network-qemu-20261210-195740.json
+│   ├── network-qemu-20261210-195740.log
+│   ├── network-qemu-20261210-195740.pcap
+│   ├── network-qemu-20261210-203050.json
+│   ├── network-qemu-20261210-203050.log
+│   ├── network-qemu-20261210-203050.pcap
+│   ├── network-qemu-20261210-203323.json
+│   ├── network-qemu-20261210-203323.log
+│   ├── network-qemu-20261210-203323.pcap
+│   ├── network-qemu-20261210-203503.json
+│   ├── network-qemu-20261210-203503.log
+│   ├── network-qemu-20261210-203503.pcap
+│   ├── network-qemu-20261210-203648.json
+│   ├── network-qemu-20261210-203648.log
+│   ├── network-qemu-20261210-203648.pcap
+│   ├── network-qemu-20261210-203815.json
+│   ├── network-qemu-20261210-203815.log
+│   ├── network-qemu-20261210-203815.pcap
+│   ├── network-qemu-20261210-203955.json
+│   ├── network-qemu-20261210-203955.log
+│   ├── network-qemu-20261210-203955.pcap
+│   ├── network-qemu-20261210-213034.json
+│   ├── network-qemu-20261210-213034.log
+│   ├── network-qemu-20261210-213034.pcap
+│   ├── network-qemu-20261210-213416.json
+│   ├── network-qemu-20261210-213416.log
+│   ├── network-qemu-20261210-213416.pcap
+│   ├── network-qemu-nonic-20261210.log
+│   ├── network-qemu-nonic-20261210-long.log
+│   ├── network-qemu-smp2-20261210.log
+│   ├── network-qemu-smp2-20261210-long.log
+│   ├── network-qemu-smp2-20261210-long.pcap
+│   ├── network-qemu-smp2-20261210.pcap
+│   ├── network-qemu-stage1.1-run.log
+│   ├── network-regression-20261210-165138.log
+│   ├── network-regression-20261210-1957-final.log
+│   ├── network-smp-research.md
+│   ├── network-stack-research.md
+│   ├── network-stage1.1-final-default-build.log
+│   ├── network-stage1.1-final-host-tests.log
+│   ├── network-stage1.1-final-strict-qemu-run.log
+│   ├── network-stage1.1-host-tests.log
+│   ├── network-stage1.1-pass-build.log
+│   ├── network-stage-1.1-report.md
+│   ├── network-stage1.1-strict-qemu-run-2.log
+│   ├── network-stage1.1-strict-qemu-run-3.log
+│   ├── network-stage1.1-strict-qemu-run-4.log
+│   ├── network-stage1.1-strict-qemu-run-5.log
+│   ├── network-stage1.1-strict-qemu-run-6.log
+│   ├── network-stage1.1-strict-qemu-run.log
+│   ├── npkfs-readback-smoke.log
+│   ├── npkfs-write-smoke.log
+│   ├── pci-enumeration-smoke.log
+│   ├── pci-mouse-smoke.log
+│   ├── persistent-production-pc.log
+│   ├── phase3-implementation-notes.md
+│   ├── phase-signal-vm-fd-audit.md
+│   ├── poll-epoll-smoke.log
+│   ├── poll-timeout-smoke.log
+│   ├── preemptive-process-design.md
+│   ├── production-artefact-check.log
+│   ├── qemu-abi-smoke-2.log
+│   ├── qemu-abi-smoke.log
+│   ├── qemu-bash-shell-smoke.log
+│   ├── qemu-bash-shell-smoke.png
+│   ├── qemu-bash-turkish-q-symbols.png
+│   ├── qemu-basic-new.log
+│   ├── qemu-signal-mask-smoke-2.log
+│   ├── qemu-signal-mask-smoke.log
+│   ├── qemu-usb-hid-keyboard.log
+│   ├── realtime-signal-smoke.log
+│   ├── release-audit-build.log
+│   ├── release-sha256.txt
+│   ├── ring3-verification.log
+│   ├── security-audit.md
+│   ├── security-report-triage.md
+│   ├── security-research.md
+│   ├── shared-memory-ipc-smoke.log
+│   ├── signal-queue-overflow-smoke.log
+│   ├── smoke-rebuild.log
+│   ├── smp-elf-exit-fix.md
+│   ├── smp-percpu-smoke.log
+│   ├── stage1.4-ahci-qemu.log
+│   ├── stage1.4-bash-qemu.log
+│   ├── stage1.4-clean-build-check.log
+│   ├── stage1.4-default-clean-build-check.log
+│   ├── stage1.4-net-qemu.log
+│   ├── stage1.4-status.txt
+│   ├── stage1.4-usb-qemu.log
+│   ├── stage1.5-clean-build-check.log
+│   ├── stage1.5-default-clean-build-check.log
+│   ├── stage1.5-test-ahci-qemu.log
+│   ├── stage1.5-test-bash-qemu.log
+│   ├── stage1.5-test-net-qemu.log
+│   ├── stage1.5-test-usb-qemu.log
+│   ├── stage1.5-validation-final.status
+│   ├── stage1.5-validation.status
+│   ├── syscalls.md
+│   ├── thread-group-smoke.log
+│   ├── usb-xhci-design.md
+│   ├── user-abi.md
+│   ├── v0.3-audit.md
+│   ├── verification-abi-iov.log
+│   ├── verification-abi-sigaction.log
+│   ├── verification-abi-tls.log
+│   ├── verification-bios-audit.log
+│   ├── verification-bios.log
+│   ├── verification-fork-wait4.log
+│   ├── verification.md
+│   ├── verification-uefi.log
+│   ├── verification-user-gp.log
+│   ├── verification-user-pf.log
+│   ├── vfs-directory-smoke.log
+│   ├── worker-selection-ahci-qemu.log
+│   ├── worker-selection-bash-qemu.log
+│   ├── worker-selection-clean-build-check.log
+│   ├── worker-selection-default-clean-build.log
+│   ├── worker-selection-final-20261210-ahci-qemu.log
+│   ├── worker-selection-final-20261210-bash-qemu.log
+│   ├── worker-selection-final-20261210-bash-recheck2.log
+│   ├── worker-selection-final-20261210-bash-recheck.log
+│   ├── worker-selection-final-20261210-build-check.log
+│   ├── worker-selection-final-20261210-default-build.log
+│   ├── worker-selection-final-20261210-net-qemu.log
+│   ├── worker-selection-final-20261210.status
+│   ├── worker-selection-final-20261210-usb-qemu.log
+│   ├── worker-selection-net-diagnostic.log
+│   ├── worker-selection-net-qemu.log
+│   ├── worker-selection-regression-status.txt
+│   ├── worker-selection-usb-qemu.log
+│   ├── yield-context-ahci-qemu.log
+│   ├── yield-context-bash-qemu.log
+│   ├── yield-context-clean-build-check.log
+│   ├── yield-context-default-clean-build.log
+│   ├── yield-context-fix-build-check.log
+│   ├── yield-context-net-qemu-csdiag.log
+│   ├── yield-context-net-qemu.log
+│   ├── yield-context-regression-status.txt
+│   ├── yield-context-test-ahci-qemu.log
+│   ├── yield-context-test-bash-after-eoi.log
+│   ├── yield-context-test-bash-final.log
+│   ├── yield-context-test-bash-qemu.log
+│   ├── yield-context-test-bash-trace.log
+│   ├── yield-context-test-net-qemu.log
+│   ├── yield-context-test-usb-qemu.log
+│   └── yield-context-usb-qemu.log
+├── docs_limine_findings.md
+├── include
+│   ├── limine.h
+│   └── npk
+│       ├── acpi.h
+│       ├── ahci.h
+│       ├── arch.h
+│       ├── block.h
+│       ├── boot.h
+│       ├── console.h
+│       ├── device_config.h
+│       ├── device_manager.h
+│       ├── e1000.h
+│       ├── elf.h
+│       ├── font.h
+│       ├── gop.h
+│       ├── heap.h
+│       ├── keyboard.h
+│       ├── log.h
+│       ├── lwip
+│       │   ├── arch
+│       │   │   └── cc.h
+│       │   ├── lwipopts.h
+│       │   ├── stdlib.h
+│       │   └── string.h
+│       ├── memory.h
+│       ├── mouse.h
+│       ├── netdev.h
+│       ├── netstack.h
+│       ├── panic.h
+│       ├── pci.h
+│       ├── process.h
+│       ├── procfs.h
+│       ├── r8169.h
+│       ├── smp.h
+│       ├── socket.h
+│       ├── string.h
+│       ├── syscall.h
+│       ├── timer.h
+│       ├── types.h
+│       ├── usb_generic_keyboard.h
+│       ├── usb.h
+│       ├── user_abi.h
+│       ├── vfs.h
+│       └── vm.h
+├── initramfs
+│   ├── bash-smoke.sh
+│   └── README.txt
+├── LICENSE
+├── limine.conf
+├── linker.ld
+├── Makefile
+├── npkerneltree.txt
+├── README.md
+├── src
+│   ├── acpi.c
+│   ├── arch
+│   │   ├── gdt.c
+│   │   ├── idt.c
+│   │   ├── irq.c
+│   │   └── timer.c
+│   ├── console.c
+│   ├── device
+│   │   ├── device_config.c
+│   │   └── device_manager.c
+│   ├── drivers
+│   │   ├── ahci.c
+│   │   ├── ata.c
+│   │   ├── block.c
+│   │   ├── e1000.c
+│   │   ├── font.c
+│   │   ├── gop.c
+│   │   ├── keyboard.c
+│   │   ├── mouse.c
+│   │   ├── pci.c
+│   │   ├── r8169.c
+│   │   ├── usb.c
+│   │   ├── usb_generic_keyboard.c
+│   │   ├── vga.c
+│   │   └── xhci.c
+│   ├── exec
+│   │   └── elf.c
+│   ├── fs
+│   │   ├── procfs.c
+│   │   └── vfs.c
+│   ├── kernel.c
+│   ├── log.c
+│   ├── memory
+│   │   ├── heap.c
+│   │   ├── pmm.c
+│   │   ├── vm.c
+│   │   └── vmm.c
+│   ├── net
+│   │   ├── lwip_port.c
+│   │   ├── netdev.c
+│   │   ├── netstack.c
+│   │   └── socket.c
+│   ├── panic.c
+│   ├── proc
+│   │   └── process.c
+│   ├── smp.c
+│   ├── string.c
+│   └── syscall
+│       └── syscall.c
+├── tests
+│   ├── device_manager_host.c
+│   ├── elf_validate_host.c
+│   ├── libc_host.c
+│   ├── libc_host_rename.h
+│   ├── netdev_host.c
+│   ├── netprobe.c
+│   ├── netprobe_start.asm
+│   ├── __pycache__
+│   ├── qemu_ahci_smoke.py
+│   ├── qemu_bash_smoke.py
+│   ├── qemu_net_smoke.py
+│   ├── qemu_usb_smoke.py
+│   ├── r8169_xid_host.c
+│   ├── usb_generic_keyboard_host.c
+│   └── user_exit.c
+├── third_party
+│   └── lwip
+│       ├── CHANGELOG
+│       ├── CMakeLists.txt
+│       ├── COPYING
+│       ├── doc
+│       │   ├── contrib.txt
+│       │   ├── doxygen
+│       │   │   ├── generate.bat
+│       │   │   ├── generate.sh
+│       │   │   ├── lwip.Doxyfile
+│       │   │   ├── lwip.Doxyfile.cmake.in
+│       │   │   ├── main_page.h
+│       │   │   └── output
+│       │   │       └── index.html
+│       │   ├── FILES
+│       │   ├── mdns.txt
+│       │   ├── mqtt_client.txt
+│       │   ├── NO_SYS_SampleCode.c
+│       │   ├── ppp.txt
+│       │   ├── savannah.txt
+│       │   └── ZeroCopyRx.c
+│       ├── FEATURES
+│       ├── FILES
+│       ├── README
+│       ├── src
+│       │   ├── api
+│       │   │   ├── api_lib.c
+│       │   │   ├── api_msg.c
+│       │   │   ├── err.c
+│       │   │   ├── if_api.c
+│       │   │   ├── netbuf.c
+│       │   │   ├── netdb.c
+│       │   │   ├── netifapi.c
+│       │   │   ├── sockets.c
+│       │   │   └── tcpip.c
+│       │   ├── apps
+│       │   │   ├── altcp_tls
+│       │   │   │   ├── altcp_tls_mbedtls.c
+│       │   │   │   ├── altcp_tls_mbedtls_mem.c
+│       │   │   │   ├── altcp_tls_mbedtls_mem.h
+│       │   │   │   └── altcp_tls_mbedtls_structs.h
+│       │   │   ├── http
+│       │   │   │   ├── altcp_proxyconnect.c
+│       │   │   │   ├── fs
+│       │   │   │   │   ├── 404.html
+│       │   │   │   │   ├── img
+│       │   │   │   │   │   └── sics.gif
+│       │   │   │   │   └── index.html
+│       │   │   │   ├── fs.c
+│       │   │   │   ├── fsdata.c
+│       │   │   │   ├── fsdata.h
+│       │   │   │   ├── http_client.c
+│       │   │   │   ├── httpd.c
+│       │   │   │   ├── httpd_structs.h
+│       │   │   │   └── makefsdata
+│       │   │   │       ├── makefsdata
+│       │   │   │       ├── makefsdata.c
+│       │   │   │       ├── readme.txt
+│       │   │   │       └── tinydir.h
+│       │   │   ├── lwiperf
+│       │   │   │   └── lwiperf.c
+│       │   │   ├── mdns
+│       │   │   │   └── mdns.c
+│       │   │   ├── mqtt
+│       │   │   │   └── mqtt.c
+│       │   │   ├── netbiosns
+│       │   │   │   └── netbiosns.c
+│       │   │   ├── smtp
+│       │   │   │   └── smtp.c
+│       │   │   ├── snmp
+│       │   │   │   ├── snmp_asn1.c
+│       │   │   │   ├── snmp_asn1.h
+│       │   │   │   ├── snmp_core.c
+│       │   │   │   ├── snmp_core_priv.h
+│       │   │   │   ├── snmp_mib2.c
+│       │   │   │   ├── snmp_mib2_icmp.c
+│       │   │   │   ├── snmp_mib2_interfaces.c
+│       │   │   │   ├── snmp_mib2_ip.c
+│       │   │   │   ├── snmp_mib2_snmp.c
+│       │   │   │   ├── snmp_mib2_system.c
+│       │   │   │   ├── snmp_mib2_tcp.c
+│       │   │   │   ├── snmp_mib2_udp.c
+│       │   │   │   ├── snmp_msg.c
+│       │   │   │   ├── snmp_msg.h
+│       │   │   │   ├── snmp_netconn.c
+│       │   │   │   ├── snmp_pbuf_stream.c
+│       │   │   │   ├── snmp_pbuf_stream.h
+│       │   │   │   ├── snmp_raw.c
+│       │   │   │   ├── snmp_scalar.c
+│       │   │   │   ├── snmp_snmpv2_framework.c
+│       │   │   │   ├── snmp_snmpv2_usm.c
+│       │   │   │   ├── snmp_table.c
+│       │   │   │   ├── snmp_threadsync.c
+│       │   │   │   ├── snmp_traps.c
+│       │   │   │   ├── snmpv3.c
+│       │   │   │   ├── snmpv3_mbedtls.c
+│       │   │   │   └── snmpv3_priv.h
+│       │   │   ├── sntp
+│       │   │   │   └── sntp.c
+│       │   │   └── tftp
+│       │   │       └── tftp_server.c
+│       │   ├── core
+│       │   │   ├── altcp_alloc.c
+│       │   │   ├── altcp.c
+│       │   │   ├── altcp_tcp.c
+│       │   │   ├── def.c
+│       │   │   ├── dns.c
+│       │   │   ├── inet_chksum.c
+│       │   │   ├── init.c
+│       │   │   ├── ip.c
+│       │   │   ├── ipv4
+│       │   │   │   ├── autoip.c
+│       │   │   │   ├── dhcp.c
+│       │   │   │   ├── etharp.c
+│       │   │   │   ├── icmp.c
+│       │   │   │   ├── igmp.c
+│       │   │   │   ├── ip4_addr.c
+│       │   │   │   ├── ip4.c
+│       │   │   │   └── ip4_frag.c
+│       │   │   ├── ipv6
+│       │   │   │   ├── dhcp6.c
+│       │   │   │   ├── ethip6.c
+│       │   │   │   ├── icmp6.c
+│       │   │   │   ├── inet6.c
+│       │   │   │   ├── ip6_addr.c
+│       │   │   │   ├── ip6.c
+│       │   │   │   ├── ip6_frag.c
+│       │   │   │   ├── mld6.c
+│       │   │   │   └── nd6.c
+│       │   │   ├── mem.c
+│       │   │   ├── memp.c
+│       │   │   ├── netif.c
+│       │   │   ├── pbuf.c
+│       │   │   ├── raw.c
+│       │   │   ├── stats.c
+│       │   │   ├── sys.c
+│       │   │   ├── tcp.c
+│       │   │   ├── tcp_in.c
+│       │   │   ├── tcp_out.c
+│       │   │   ├── timeouts.c
+│       │   │   └── udp.c
+│       │   ├── FILES
+│       │   ├── Filelists.cmake
+│       │   ├── Filelists.mk
+│       │   ├── include
+│       │   │   ├── compat
+│       │   │   │   ├── posix
+│       │   │   │   │   ├── arpa
+│       │   │   │   │   │   └── inet.h
+│       │   │   │   │   ├── net
+│       │   │   │   │   │   └── if.h
+│       │   │   │   │   ├── netdb.h
+│       │   │   │   │   └── sys
+│       │   │   │   │       └── socket.h
+│       │   │   │   └── stdc
+│       │   │   │       └── errno.h
+│       │   │   ├── lwip
+│       │   │   │   ├── altcp.h
+│       │   │   │   ├── altcp_tcp.h
+│       │   │   │   ├── altcp_tls.h
+│       │   │   │   ├── api.h
+│       │   │   │   ├── apps
+│       │   │   │   │   ├── altcp_proxyconnect.h
+│       │   │   │   │   ├── altcp_tls_mbedtls_opts.h
+│       │   │   │   │   ├── FILES
+│       │   │   │   │   ├── fs.h
+│       │   │   │   │   ├── http_client.h
+│       │   │   │   │   ├── httpd.h
+│       │   │   │   │   ├── httpd_opts.h
+│       │   │   │   │   ├── lwiperf.h
+│       │   │   │   │   ├── mdns.h
+│       │   │   │   │   ├── mdns_opts.h
+│       │   │   │   │   ├── mdns_priv.h
+│       │   │   │   │   ├── mqtt.h
+│       │   │   │   │   ├── mqtt_opts.h
+│       │   │   │   │   ├── mqtt_priv.h
+│       │   │   │   │   ├── netbiosns.h
+│       │   │   │   │   ├── netbiosns_opts.h
+│       │   │   │   │   ├── smtp.h
+│       │   │   │   │   ├── smtp_opts.h
+│       │   │   │   │   ├── snmp_core.h
+│       │   │   │   │   ├── snmp.h
+│       │   │   │   │   ├── snmp_mib2.h
+│       │   │   │   │   ├── snmp_opts.h
+│       │   │   │   │   ├── snmp_scalar.h
+│       │   │   │   │   ├── snmp_snmpv2_framework.h
+│       │   │   │   │   ├── snmp_snmpv2_usm.h
+│       │   │   │   │   ├── snmp_table.h
+│       │   │   │   │   ├── snmp_threadsync.h
+│       │   │   │   │   ├── snmpv3.h
+│       │   │   │   │   ├── sntp.h
+│       │   │   │   │   ├── sntp_opts.h
+│       │   │   │   │   ├── tftp_opts.h
+│       │   │   │   │   └── tftp_server.h
+│       │   │   │   ├── arch.h
+│       │   │   │   ├── autoip.h
+│       │   │   │   ├── debug.h
+│       │   │   │   ├── def.h
+│       │   │   │   ├── dhcp6.h
+│       │   │   │   ├── dhcp.h
+│       │   │   │   ├── dns.h
+│       │   │   │   ├── err.h
+│       │   │   │   ├── errno.h
+│       │   │   │   ├── etharp.h
+│       │   │   │   ├── ethip6.h
+│       │   │   │   ├── icmp6.h
+│       │   │   │   ├── icmp.h
+│       │   │   │   ├── if_api.h
+│       │   │   │   ├── igmp.h
+│       │   │   │   ├── inet_chksum.h
+│       │   │   │   ├── inet.h
+│       │   │   │   ├── init.h
+│       │   │   │   ├── init.h.cmake.in
+│       │   │   │   ├── ip4_addr.h
+│       │   │   │   ├── ip4_frag.h
+│       │   │   │   ├── ip4.h
+│       │   │   │   ├── ip6_addr.h
+│       │   │   │   ├── ip6_frag.h
+│       │   │   │   ├── ip6.h
+│       │   │   │   ├── ip6_zone.h
+│       │   │   │   ├── ip_addr.h
+│       │   │   │   ├── ip.h
+│       │   │   │   ├── mem.h
+│       │   │   │   ├── memp.h
+│       │   │   │   ├── mld6.h
+│       │   │   │   ├── nd6.h
+│       │   │   │   ├── netbuf.h
+│       │   │   │   ├── netdb.h
+│       │   │   │   ├── netifapi.h
+│       │   │   │   ├── netif.h
+│       │   │   │   ├── opt.h
+│       │   │   │   ├── pbuf.h
+│       │   │   │   ├── priv
+│       │   │   │   │   ├── altcp_priv.h
+│       │   │   │   │   ├── api_msg.h
+│       │   │   │   │   ├── memp_priv.h
+│       │   │   │   │   ├── mem_priv.h
+│       │   │   │   │   ├── memp_std.h
+│       │   │   │   │   ├── nd6_priv.h
+│       │   │   │   │   ├── raw_priv.h
+│       │   │   │   │   ├── sockets_priv.h
+│       │   │   │   │   ├── tcpip_priv.h
+│       │   │   │   │   └── tcp_priv.h
+│       │   │   │   ├── prot
+│       │   │   │   │   ├── autoip.h
+│       │   │   │   │   ├── dhcp6.h
+│       │   │   │   │   ├── dhcp.h
+│       │   │   │   │   ├── dns.h
+│       │   │   │   │   ├── etharp.h
+│       │   │   │   │   ├── ethernet.h
+│       │   │   │   │   ├── iana.h
+│       │   │   │   │   ├── icmp6.h
+│       │   │   │   │   ├── icmp.h
+│       │   │   │   │   ├── ieee.h
+│       │   │   │   │   ├── igmp.h
+│       │   │   │   │   ├── ip4.h
+│       │   │   │   │   ├── ip6.h
+│       │   │   │   │   ├── ip.h
+│       │   │   │   │   ├── mld6.h
+│       │   │   │   │   ├── nd6.h
+│       │   │   │   │   ├── tcp.h
+│       │   │   │   │   └── udp.h
+│       │   │   │   ├── raw.h
+│       │   │   │   ├── sio.h
+│       │   │   │   ├── snmp.h
+│       │   │   │   ├── sockets.h
+│       │   │   │   ├── stats.h
+│       │   │   │   ├── sys.h
+│       │   │   │   ├── tcpbase.h
+│       │   │   │   ├── tcp.h
+│       │   │   │   ├── tcpip.h
+│       │   │   │   ├── timeouts.h
+│       │   │   │   └── udp.h
+│       │   │   └── netif
+│       │   │       ├── bridgeif.h
+│       │   │       ├── bridgeif_opts.h
+│       │   │       ├── etharp.h
+│       │   │       ├── ethernet.h
+│       │   │       ├── ieee802154.h
+│       │   │       ├── lowpan6_ble.h
+│       │   │       ├── lowpan6_common.h
+│       │   │       ├── lowpan6.h
+│       │   │       ├── lowpan6_opts.h
+│       │   │       ├── ppp
+│       │   │       │   ├── ccp.h
+│       │   │       │   ├── chap-md5.h
+│       │   │       │   ├── chap_ms.h
+│       │   │       │   ├── chap-new.h
+│       │   │       │   ├── eap.h
+│       │   │       │   ├── ecp.h
+│       │   │       │   ├── eui64.h
+│       │   │       │   ├── fsm.h
+│       │   │       │   ├── ipcp.h
+│       │   │       │   ├── ipv6cp.h
+│       │   │       │   ├── lcp.h
+│       │   │       │   ├── magic.h
+│       │   │       │   ├── mppe.h
+│       │   │       │   ├── polarssl
+│       │   │       │   │   ├── arc4.h
+│       │   │       │   │   ├── des.h
+│       │   │       │   │   ├── md4.h
+│       │   │       │   │   ├── md5.h
+│       │   │       │   │   └── sha1.h
+│       │   │       │   ├── pppapi.h
+│       │   │       │   ├── pppcrypt.h
+│       │   │       │   ├── pppdebug.h
+│       │   │       │   ├── ppp.h
+│       │   │       │   ├── ppp_impl.h
+│       │   │       │   ├── pppoe.h
+│       │   │       │   ├── pppol2tp.h
+│       │   │       │   ├── ppp_opts.h
+│       │   │       │   ├── pppos.h
+│       │   │       │   ├── upap.h
+│       │   │       │   └── vj.h
+│       │   │       ├── slipif.h
+│       │   │       └── zepif.h
+│       │   └── netif
+│       │       ├── bridgeif.c
+│       │       ├── bridgeif_fdb.c
+│       │       ├── ethernet.c
+│       │       ├── FILES
+│       │       ├── lowpan6_ble.c
+│       │       ├── lowpan6.c
+│       │       ├── lowpan6_common.c
+│       │       ├── ppp
+│       │       │   ├── auth.c
+│       │       │   ├── ccp.c
+│       │       │   ├── chap-md5.c
+│       │       │   ├── chap_ms.c
+│       │       │   ├── chap-new.c
+│       │       │   ├── demand.c
+│       │       │   ├── eap.c
+│       │       │   ├── ecp.c
+│       │       │   ├── eui64.c
+│       │       │   ├── fsm.c
+│       │       │   ├── ipcp.c
+│       │       │   ├── ipv6cp.c
+│       │       │   ├── lcp.c
+│       │       │   ├── magic.c
+│       │       │   ├── mppe.c
+│       │       │   ├── multilink.c
+│       │       │   ├── polarssl
+│       │       │   │   ├── arc4.c
+│       │       │   │   ├── des.c
+│       │       │   │   ├── md4.c
+│       │       │   │   ├── md5.c
+│       │       │   │   ├── README
+│       │       │   │   └── sha1.c
+│       │       │   ├── pppapi.c
+│       │       │   ├── ppp.c
+│       │       │   ├── pppcrypt.c
+│       │       │   ├── PPPD_FOLLOWUP
+│       │       │   ├── pppoe.c
+│       │       │   ├── pppol2tp.c
+│       │       │   ├── pppos.c
+│       │       │   ├── upap.c
+│       │       │   ├── utils.c
+│       │       │   └── vj.c
+│       │       ├── slipif.c
+│       │       └── zepif.c
+│       ├── test
+│       │   ├── fuzz
+│       │   │   ├── config.h
+│       │   │   ├── fuzz.c
+│       │   │   ├── inputs
+│       │   │   │   ├── arp
+│       │   │   │   │   └── arp_req.bin
+│       │   │   │   ├── icmp
+│       │   │   │   │   └── icmp_ping.bin
+│       │   │   │   ├── ipv6
+│       │   │   │   │   ├── neighbor_solicitation.bin
+│       │   │   │   │   └── router_adv.bin
+│       │   │   │   ├── tcp
+│       │   │   │   │   └── tcp_syn.bin
+│       │   │   │   └── udp
+│       │   │   │       └── udp_port_5000.bin
+│       │   │   ├── lwipopts.h
+│       │   │   ├── Makefile
+│       │   │   ├── output_to_pcap.sh
+│       │   │   └── README
+│       │   ├── sockets
+│       │   │   ├── sockets_stresstest.c
+│       │   │   └── sockets_stresstest.h
+│       │   └── unit
+│       │       ├── api
+│       │       │   ├── test_sockets.c
+│       │       │   └── test_sockets.h
+│       │       ├── arch
+│       │       │   ├── sys_arch.c
+│       │       │   └── sys_arch.h
+│       │       ├── core
+│       │       │   ├── test_def.c
+│       │       │   ├── test_def.h
+│       │       │   ├── test_mem.c
+│       │       │   ├── test_mem.h
+│       │       │   ├── test_netif.c
+│       │       │   ├── test_netif.h
+│       │       │   ├── test_pbuf.c
+│       │       │   ├── test_pbuf.h
+│       │       │   ├── test_timers.c
+│       │       │   └── test_timers.h
+│       │       ├── dhcp
+│       │       │   ├── test_dhcp.c
+│       │       │   └── test_dhcp.h
+│       │       ├── etharp
+│       │       │   ├── test_etharp.c
+│       │       │   └── test_etharp.h
+│       │       ├── Filelists.cmake
+│       │       ├── Filelists.mk
+│       │       ├── ip4
+│       │       │   ├── test_ip4.c
+│       │       │   └── test_ip4.h
+│       │       ├── ip6
+│       │       │   ├── test_ip6.c
+│       │       │   └── test_ip6.h
+│       │       ├── lwip_check.h
+│       │       ├── lwipopts.h
+│       │       ├── lwip_unittests.c
+│       │       ├── mdns
+│       │       │   ├── test_mdns.c
+│       │       │   └── test_mdns.h
+│       │       ├── mqtt
+│       │       │   ├── test_mqtt.c
+│       │       │   └── test_mqtt.h
+│       │       ├── tcp
+│       │       │   ├── tcp_helper.c
+│       │       │   ├── tcp_helper.h
+│       │       │   ├── test_tcp.c
+│       │       │   ├── test_tcp.h
+│       │       │   ├── test_tcp_oos.c
+│       │       │   └── test_tcp_oos.h
+│       │       └── udp
+│       │           ├── test_udp.c
+│       │           └── test_udp.h
+│       └── UPGRADING
+├── TODO.md
+├── tools
+│   ├── elf_adversarial.py
+│   ├── make_font.py
+│   ├── make_initramfs.py
+│   ├── ppm_to_png.py
+│   └── __pycache__
+└── user
+    ├── bash.c
+    ├── bash_start.asm
+    ├── curl.c
+    ├── curl_start.asm
+    ├── ddc.json
+    ├── fork.asm
+    ├── hello.asm
+    ├── include
+    │   ├── dirent.h
+    │   ├── errno.h
+    │   ├── fcntl.h
+    │   ├── netdb.h
+    │   ├── npk_runtime.h
+    │   ├── poll.h
+    │   ├── stdio.h
+    │   ├── stdlib.h
+    │   ├── string.h
+    │   ├── sys
+    │   │   ├── ioctl.h
+    │   │   ├── socket.h
+    │   │   ├── stat.h
+    │   │   ├── types.h
+    │   │   └── utsname.h
+    │   └── unistd.h
+    ├── libc
+    │   ├── dirent.c
+    │   ├── netdb.c
+    │   ├── socket.c
+    │   ├── stdio.c
+    │   ├── stdlib.c
+    │   ├── string.c
+    │   ├── syscall.c
+    │   ├── uname.c
+    │   └── unistd.c
+    ├── linker.ld
+    └── mmap.asm
+
+118 directories, 989 files

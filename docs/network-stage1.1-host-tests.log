@@ -1,0 +1,6 @@
+clang -std=c17 -O2 -fno-builtin -Wall -Wextra -Werror -Iinclude src/device/device_manager.c src/device/device_config.c tests/device_manager_host.c -o build/device_manager_host
+build/device_manager_host
+DEVICE_MANAGER_TESTS passed=12 failed=0
+clang -std=c17 -O2 -fno-builtin -Wall -Wextra -Werror -Iinclude src/net/netdev.c tests/netdev_host.c -o build/netdev_host
+build/netdev_host
+PASS: netdev host checks=59; registration, 8-device cap, MTU/frame bounds, RX drops, link-down, TX busy/error counters

@@ -1,0 +1,113 @@
+readelf -h build/npkernel.elf
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              EXEC (Executable file)
+  Machine:                           Advanced Micro Devices X86-64
+  Version:                           0x1
+  Entry point address:               0xffffffff80039500
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          1076296 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         6
+  Size of section headers:           64 (bytes)
+  Number of section headers:         22
+  Section header string table index: 20
+readelf -S build/npkernel.elf
+There are 22 section headers, starting at offset 0x106c48:
+
+Section Headers:
+  [Nr] Name              Type             Address           Offset
+       Size              EntSize          Flags  Link  Info  Align
+  [ 0]                   NULL             0000000000000000  00000000
+       0000000000000000  0000000000000000           0     0     0
+  [ 1] .text             PROGBITS         ffffffff80000000  00001000
+       000000000003a00d  0000000000000000  AX       0     0     16
+  [ 2] .rodata           PROGBITS         ffffffff8003b000  0003c000
+       00000000000085d4  0000000000000000 AMS       0     0     16
+  [ 3] .limine_requests  PROGBITS         ffffffff80044000  00045000
+       00000000000001a0  0000000000000000  WA       0     0     16
+  [ 4] .data             PROGBITS         ffffffff80045000  00046000
+       00000000000000a6  0000000000000000  WA       0     0     16
+  [ 5] .bss              NOBITS           ffffffff80046000  00047000
+       0000000000784f80  0000000000000000  WA       0     0     64
+  [ 6] .debug_abbrev     PROGBITS         0000000000000000  00047000
+       0000000000009338  0000000000000000           0     0     1
+  [ 7] .debug_info       PROGBITS         0000000000000000  00050338
+       00000000000369b6  0000000000000000           0     0     1
+  [ 8] .debug_str_o[...] PROGBITS         0000000000000000  00086cee
+       0000000000008358  0000000000000000           0     0     1
+  [ 9] .debug_str        PROGBITS         0000000000000000  0008f046
+       000000000000b8ad  0000000000000001  MS       0     0     1
+  [10] .debug_addr       PROGBITS         0000000000000000  0009a8f3
+       000000000000d0f0  0000000000000000           0     0     1
+  [11] .debug_frame      PROGBITS         0000000000000000  000a79e8
+       0000000000008ed8  0000000000000000           0     0     8
+  [12] .debug_line       PROGBITS         0000000000000000  000b08c0
+       0000000000025305  0000000000000000           0     0     1
+  [13] .debug_line_str   PROGBITS         0000000000000000  000d5bc5
+       0000000000000857  0000000000000001  MS       0     0     1
+  [14] .debug_loclists   PROGBITS         0000000000000000  000d641c
+       0000000000022bd5  0000000000000000           0     0     1
+  [15] .debug_rnglists   PROGBITS         0000000000000000  000f8ff1
+       0000000000002966  0000000000000000           0     0     1
+  [16] .debug_aranges    PROGBITS         0000000000000000  000fb957
+       0000000000000030  0000000000000000           0     0     1
+  [17] .debug_pubnames   PROGBITS         0000000000000000  000fb987
+       0000000000000000  0000000000000000           0     0     1
+  [18] .debug_loc        PROGBITS         0000000000000000  000fb987
+       0000000000000000  0000000000000000           0     0     1
+  [19] .symtab           SYMTAB           0000000000000000  000fb988
+       0000000000006bd0  0000000000000018          21   571     8
+  [20] .shstrtab         STRTAB           0000000000000000  00102558
+       00000000000000fc  0000000000000000           0     0     1
+  [21] .strtab           STRTAB           0000000000000000  00102654
+       00000000000045ef  0000000000000000           0     0     1
+Key to Flags:
+  W (write), A (alloc), X (execute), M (merge), S (strings), I (info),
+  L (link order), O (extra OS processing required), G (group), T (TLS),
+  C (compressed), x (unknown), o (OS specific), E (exclude),
+  D (mbind), l (large), p (processor specific)
+nm -n build/npkernel.elf | tail -30
+ffffffff807bad00 b tcphdr_opt2
+ffffffff807bad08 b tcphdr_opt1len
+ffffffff807bad0c b seqno
+ffffffff807bad10 b ackno
+ffffffff807bad14 b flags
+ffffffff807bad16 b tcplen
+ffffffff807bad18 b inseg.1
+ffffffff807bad20 b inseg.2
+ffffffff807bad28 b inseg.3
+ffffffff807bad30 b recv_data
+ffffffff807bad38 b recv_flags
+ffffffff807bad3a b recv_acked
+ffffffff807bad40 B tcp_input_pcb
+ffffffff807bad48 b tcpip_tcp_timer_active
+ffffffff807bad50 b next_timeout
+ffffffff807bad58 b current_timeout_due_time
+ffffffff807bad60 B udp_pcbs
+ffffffff807bad70 b dhcp_pcb
+ffffffff807bad80 B dhcp_rx_options_val
+ffffffff807bada8 B dhcp_rx_options_given
+ffffffff807badb2 b dhcp_pcb_refcount
+ffffffff807badb4 b dhcp_create_msg.xid
+ffffffff807badc0 b arp_table
+ffffffff807baf50 b etharp_cached_entry
+ffffffff807baf52 b ip_id
+ffffffff807baf60 b ip4addr_ntoa.str
+ffffffff807baf70 b reassdatagrams
+ffffffff807baf78 b ip_reass_pbufcount
+ffffffff807baf80 b stack_bottom
+ffffffff807caf80 b stack_top
+clang -std=c17 -O2 -fno-builtin -Wall -Wextra -Werror -Iinclude src/net/netdev.c tests/netdev_host.c -o build/netdev_host
+build/netdev_host
+PASS: netdev host checks=59; registration, 8-device cap, MTU/frame bounds, RX drops, link-down, TX busy/error counters
+clang -std=c17 -O2 -fno-builtin -Wall -Wextra -Werror -Iinclude src/device/device_manager.c src/device/device_config.c tests/device_manager_host.c -o build/device_manager_host
+build/device_manager_host
+DEVICE_MANAGER_TESTS passed=12 failed=0

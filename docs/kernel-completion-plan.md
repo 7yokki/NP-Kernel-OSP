@@ -18,7 +18,7 @@ Thread-local signal maskesi ve pending queue thread başına, action tablosu pro
 
 Limine MP/SMP response boot contract’a eklenmiştir. BSP ve her başlatılan AP için ayrı GDT, TSS, IST stack, kernel stack ve GS tabanlı CPU-local alan kurulmaktadır; AP callback’i kendi IDT’sini ve SYSCALL MSR’lerini de yüklemeden `online` sayılmaz. Eksik veya hatalı MP response tek CPU fallback’i ile boot’u bozmaz.
 
-Bu sürümde **SMP scheduler henüz açılmamıştır**: process/thread tabloları, `current` pointer’ı, scheduler tick’i ve syscall current-process durumu hâlâ BSP-globaldir. PIT/IRQ0 routing, APIC/IOAPIC, IPI, spinlock’lu global tablolar, CPU-local run queue ve thread migration uygulanmadan AP’ler yalnızca kesmeleri kapalı güvenli idle döngüsünde tutulur. Bu nedenle `smp_enabled()` MP bring-up’ın mevcut olduğunu ifade eder; paralel userspace/thread execution veya tam SMP scheduler garantisi vermez.
+Bu sürümde **SMP scheduler henüz açılmamıştır**. `process.c` içindeki current-thread, tick ve reschedule bayrakları artık `arch_cpu_index()` ile seçilen CPU-local state'tedir; syscall tarafında current process doğrudan o CPU'nun current thread'inden türetilir. Buna rağmen process/thread tabloları, PMM/VMM/heap ve VFS gibi paylaşılan yapılar SMP kilitleriyle korunmuyor. LAPIC timer/IPI, CPU-local run queue ve migration da yoktur; AP'ler kesmeleri kapalı güvenli idle döngüsünde kalır. `smp_enabled()` yalnızca MP bring-up durumunu ifade eder; paralel userspace/thread execution veya SMP safety garantisi vermez.
 
 Güvenli SMP kapısı QEMU `-smp 2` altında AP discovery, per-CPU arch initialization’ın tamamlanması, iki CPU’nun online sayılması, kernel init’in sürmesi ve panic/fatal marker bulunmamasıdır. Tam SMP desteği için yukarıdaki scheduler/interrupt-routing katmanları ayrı bir release blocker olarak kalır.
 
@@ -54,4 +54,3 @@ Her başlık için source-level gate tek başına yeterli değildir. Build, stat
 [4]: https://man7.org/linux/man-pages/man2/poll.2.html "Linux poll(2)"
 [5]: https://man7.org/linux/man-pages/man7/signal.7.html "Linux signal(7)"
 [6]: https://github.com/limine-bootloader/limine/blob/v9.x-branch/PROTOCOL.md "Limine boot protocol"
-

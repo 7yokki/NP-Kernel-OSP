@@ -1,0 +1,60 @@
+{
+  "date": "20261210-185200",
+  "command": [
+    "qemu-system-x86_64",
+    "-M",
+    "q35",
+    "-m",
+    "512M",
+    "-smp",
+    "1",
+    "-cdrom",
+    "/home/ubuntu/npkernel/build/npkernel.iso",
+    "-display",
+    "none",
+    "-serial",
+    "file:/tmp/npk-net-qemu-upk6y270/serial.log",
+    "-netdev",
+    "user,id=n0",
+    "-device",
+    "e1000,netdev=n0",
+    "-object",
+    "filter-dump,id=f0,netdev=n0,file=/tmp/npk-net-qemu-upk6y270/capture.pcap",
+    "-no-reboot",
+    "-no-shutdown"
+  ],
+  "serial_log": "docs/network-qemu-20261210-185200.log",
+  "pcap": "docs/network-qemu-20261210-185200.pcap",
+  "pcap_summary": {
+    "frames": 0,
+    "dhcp": [],
+    "dhcp_dora_xids": [],
+    "arp": [],
+    "gateway_arp_requests": [],
+    "gateway_arp_replies": [],
+    "icmp": [],
+    "gateway_echo_requests": [],
+    "gateway_echo_replies": [],
+    "matched_echo": []
+  },
+  "missing_serial_markers": [
+    "network worker entered scheduler",
+    "DHCP bound IP=",
+    "gateway ARP+ICMP echo succeeded",
+    "RX packet counter",
+    "TX packet counter"
+  ],
+  "netdev_counters": {
+    "rx_packets": null,
+    "tx_packets": null
+  },
+  "checks": {
+    "dhcp_dora": false,
+    "gateway_arp_request": false,
+    "gateway_arp_reply": false,
+    "gateway_icmp_echo_roundtrip": false,
+    "dhcp_bound_log": false,
+    "ping_success_log": false,
+    "rx_tx_counters_nonzero": false
+  }
+}

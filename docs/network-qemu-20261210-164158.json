@@ -1,0 +1,100 @@
+{
+  "date": "20261210-164158",
+  "command": [
+    "qemu-system-x86_64",
+    "-M",
+    "q35",
+    "-m",
+    "512M",
+    "-smp",
+    "1",
+    "-cdrom",
+    "/home/ubuntu/npkernel/build/npkernel.iso",
+    "-display",
+    "none",
+    "-serial",
+    "file:/tmp/npk-net-qemu-2k3t6u7o/serial.log",
+    "-netdev",
+    "user,id=n0",
+    "-device",
+    "e1000,netdev=n0",
+    "-object",
+    "filter-dump,id=f0,netdev=n0,file=/tmp/npk-net-qemu-2k3t6u7o/capture.pcap",
+    "-no-reboot",
+    "-no-shutdown"
+  ],
+  "serial_log": "docs/network-qemu-20261210-164158.log",
+  "pcap": "docs/network-qemu-20261210-164158.pcap",
+  "pcap_summary": {
+    "frames": 5,
+    "dhcp": [
+      {
+        "xid": "00000000",
+        "type": 1,
+        "chaddr": "52:54:00:12:34:56",
+        "source_port": 68,
+        "dest_port": 67,
+        "source_ip": "0.0.0.0",
+        "dest_ip": "255.255.255.255"
+      },
+      {
+        "xid": "00000000",
+        "type": 2,
+        "chaddr": "52:54:00:12:34:56",
+        "source_port": 67,
+        "dest_port": 68,
+        "source_ip": "10.0.2.2",
+        "dest_ip": "255.255.255.255"
+      },
+      {
+        "xid": "00000000",
+        "type": 3,
+        "chaddr": "52:54:00:12:34:56",
+        "source_port": 68,
+        "dest_port": 67,
+        "source_ip": "0.0.0.0",
+        "dest_ip": "255.255.255.255"
+      },
+      {
+        "xid": "00000000",
+        "type": 5,
+        "chaddr": "52:54:00:12:34:56",
+        "source_port": 67,
+        "dest_port": 68,
+        "source_ip": "10.0.2.2",
+        "dest_ip": "255.255.255.255"
+      }
+    ],
+    "dhcp_dora_xids": [
+      "00000000"
+    ],
+    "arp": [
+      {
+        "op": 1,
+        "sender_ip": "0.0.0.0",
+        "target_ip": "10.0.2.15",
+        "sender_mac": "52:54:00:12:34:56"
+      }
+    ],
+    "gateway_arp_requests": [],
+    "gateway_arp_replies": [],
+    "icmp": [],
+    "gateway_echo_requests": [],
+    "gateway_echo_replies": [],
+    "matched_echo": []
+  },
+  "missing_serial_markers": [
+    "DHCP bound IP=",
+    "gateway ARP+ICMP echo succeeded",
+    "RX packet counter",
+    "TX packet counter"
+  ],
+  "checks": {
+    "dhcp_dora": true,
+    "gateway_arp_request": false,
+    "gateway_arp_reply": false,
+    "gateway_icmp_echo_roundtrip": false,
+    "dhcp_bound_log": false,
+    "ping_success_log": false
+  }
+}

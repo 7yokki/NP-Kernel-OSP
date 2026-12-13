@@ -1,7 +1,7 @@
 # NPKernel syscall başvuru dokümanı
 
 **ABI sürümü:** `NPK_USER_ABI_VERSION == 1`  
-**Son kaynak kontrolü:** 2026-10-15  
+**Son kaynak kontrolü:** 2026-12-10  
 **Kapsam:** Bu belge, `src/syscall/syscall.c` içindeki dispatcher’da şu anda tanımlı olan syscall yollarını ve NPKernel’e özgü extension’ları listeler. Numara ve sözleşme başlıkları `include/npk/syscall.h` ile `include/npk/user_abi.h` içinden alınmıştır.
 
 > NPKernel, Linux x86_64 syscall numaralarının önemli bir alt kümesini kullansa da tam Linux uyumluluğu sağlamaz. Bir syscall’ın aynı numaraya sahip olması, Linux’taki tüm flag, hata, sinyal, dosya sistemi veya eşzamanlılık davranışlarının uygulandığı anlamına gelmez. Bu dokümanda belirtilen kısıtlar geçerlidir.
@@ -59,13 +59,13 @@ Argümanlar aşağıdaki tabloda syscall register sırasıyla verilmiştir. `pat
 
 | Numara | Ad | Argümanlar | Kısa özet ve kapsam |
 |---:|---|---|---|
-| 0 | `read` | `fd, buf, count` | Dosya, pipe veya FD 0’dan byte okur. FD 0 varsayılan canonical modda satır tamamlanana dek bekler; TTY ayarıyla raw karakter okuma da vardır. Düzenli VFS okumaları istenen miktarı sınırlı parçalarla sürdürebilir. |
-| 1 | `write` | `fd, buf, count` | Dosyaya/pipe’a yazar; FD 1 ve 2 kernel console’a çıkar. Dönüş yazılan byte sayısıdır. |
+| 0 | `read` | `fd, buf, count` | Dosya, pipe, socket veya FD 0’dan byte okur. Blocking socket veri gelene kadar yield/sleep ile bekler; nonblocking socket veri yokken `-EAGAIN` döndürür. FD 0 varsayılan canonical modda satır tamamlanana dek bekler; TTY ayarıyla raw karakter okuma da vardır. Düzenli VFS okumaları istenen miktarı sınırlı parçalarla sürdürebilir. |
+| 1 | `write` | `fd, buf, count` | Dosya/pipe/socket descriptor’ına yazar; FD 1 ve 2 kernel console’a çıkar. Dönüş yazılan byte sayısıdır. |
 | 2 | `open` | `path, flags, mode` | Process’in cwd’sine göre yolu çözüp dosya/dizin descriptor’ı açar; desteklenen VFS ve NPKFS işlemleriyle sınırlıdır. `mode`, mevcut create izin/semantiğinin sınırları içindedir. |
 | 3 | `close` | `fd` | Process’in descriptor slotunu kapatır ve referansını bırakır. |
 | 4 | `stat` | `path, statbuf` | Yolu çözüp dosya metadata’sını Linux-benzeri `stat` düzeninde kopyalar. |
 | 5 | `fstat` | `fd, statbuf` | Açık descriptor metadata’sını verir. |
-| 7 | `poll` | `fds, nfds, timeout_ms` | Regular file, pipe ve TTY readiness’ini sınırlandırılmış taramayla bildirir; negatif timeout beklemeyi ifade eder, nonnegative timeout milisaniyedir. Wait-queue semantiği ve `select` yoktur. |
+| 7 | `poll` | `fds, nfds, timeout_ms` | Regular file, pipe, socket ve TTY readiness’ini sınırlandırılmış taramayla bildirir; negatif timeout beklemeyi ifade eder, nonnegative timeout milisaniyedir. Wait-queue semantiği ve `select` yoktur. |
 | 8 | `lseek` | `fd, offset, whence` | Desteklenen seekable descriptor’ın paylaşılan offset’ini değiştirir ve yeni offset’i döndürür. |
 | 16 | `ioctl` | `fd, request, arg` | Şu an esas olarak terminal kontrolü içindir: `TCGETS`, `TCSETS`, `TCSETSW`, `TCSETSF`, `TIOCGWINSZ`, `TIOCSWINSZ`, `FIONREAD`. Genel Linux ioctl aygıt modeli değildir. |
 | 19 | `readv` | `fd, iov, iovcnt` | Sınırlı iovec dizisini doğrulayarak birden çok buffer’a okur. |
@@ -73,6 +73,12 @@ Argümanlar aşağıdaki tabloda syscall register sırasıyla verilmiştir. `pat
 | 22 | `pipe` | `int pipefd[2]` | Pipe’ın okuma/yazma uçlarını iki fd olarak kullanıcı dizisine yazar. Pipe buffer’ı bounded ve nonblocking’dir; boş pipe `-EAGAIN`, okuyucusu kalmayan pipe’a yazma `-EPIPE` verebilir. |
 | 32 | `dup` | `oldfd` | En küçük uygun fd slotuna yeni descriptor kopyası oluşturur. |
 | 33 | `dup2` | `oldfd, newfd` | Descriptor referansını belirtilen slotta kopyalar; aynı fd için davranış kernel handler’ının kurallarıyla sınırlıdır. |
+| 41 | `socket` | `domain, type, protocol` | Aşama 1.4 IPv4 TCP/UDP alt kümesinde VFS socket descriptor'ı oluşturur; diğer aileler desteklenmez. |
+| 42 | `connect` | `fd, addr, addrlen` | IPv4 TCP/UDP socket'ini peer'e bağlar; listen/accept yoktur. |
+| 44 | `sendto` | `fd, buf, len, flags, dest_addr, addrlen` | Bounded veriyi bağlı peer'e veya UDP hedefe yollar. |
+| 45 | `recvfrom` | `fd, buf, len, flags, src_addr, addrlen_ptr` | Bounded veriyi alır; mevcutsa kaynak adresini ve uzunluğunu copyout eder. |
+| 54 | `setsockopt` | `fd, level, optname, optval, optlen` | Socket option kümesi uygulanmaz; güvenli biçimde `-ENOPROTOOPT` döndürür. |
+| 55 | `getsockopt` | `fd, level, optname, optval, optlen_ptr` | Socket option kümesi uygulanmaz; güvenli biçimde `-ENOPROTOOPT` döndürür. |
 | 72 | `fcntl` | `fd, cmd, arg` | Uygulanan descriptor flag/dup komutlarının bounded alt kümesini yönetir; `FD_CLOEXEC` ve `F_DUPFD*` benzeri yollar desteklenir. Tam Linux `fcntl` komut kümesi değildir. |
 | 74 | `fsync` | `fd` | Descriptor’ın desteklediği backend’de veriyi/metadata’yı eşzamanlar. Persistent NPKFS için sınırlı commit/readback yolu vardır. |
 | 75 | `fdatasync` | `fd` | NPKernel’de fd sync handler’ına yönlenir; uygulanan backend’in sınırları `fsync` ile aynıdır. |
@@ -134,7 +140,9 @@ Argümanlar aşağıdaki tabloda syscall register sırasıyla verilmiştir. `pat
 | 291 | `epoll_create1` | `flags` | Epoll descriptor’ı oluşturur; sadece desteklenen flags kabul edilir. |
 | 297 | `rt_tgsigqueueinfo` | `tgid, tid, signal, siginfo` | Tek thread’e bounded realtime signal ve payload kuyruğa alır. |
 
-Realtime `sigwait`/`rt_sigtimedwait`, tam nested signal frame semantiği ve tüm Linux signal flag’leri mevcut kapsamda değildir. `poll`/`epoll` regular file, pipe ve TTY readiness’ine yöneliktir; blocking pipe wait queue, `select` ve edge-triggered epoll yoktur.
+Realtime `sigwait`/`rt_sigtimedwait`, tam nested signal frame semantiği ve tüm Linux signal flag’leri mevcut kapsamda değildir. `poll`/`epoll` regular file, pipe, socket ve TTY readiness’ine yöneliktir; blocking pipe wait queue, `select` ve edge-triggered epoll yoktur.
+
+Socket ABI'si yalnız `AF_INET` TCP/UDP içindir. Linux x86_64 syscall numaraları aynen kullanılır; syscall register sıralaması yukarıdaki register tablosuna tabidir. `sockaddr_in` adres ve portu ağ byte order'ında taşır. Socket VFS open-handle/refcount modelini izler: dup/fork descriptor'ları aynı open description/socket state'e referans verir, her close bir referans bırakır ve son close kaynakları temizler. Socket slotları, buferler ve datagram/TCP aktarım boyutları bounded'dir; socket slotu en fazla 16'dır. `AF_INET` dışı domain `-EAFNOSUPPORT`, desteklenmeyen protocol/type bileşimi `-EPROTONOSUPPORT`; geçersiz veya erişilemeyen pointer `-EFAULT` alır. Girdi pointer'ları önce kernel tamponuna `copyin`, çıktı tamponları/adres yapıları validated user range'e `copyout` edilir; kullanıcı adresi lwIP callback'lerinde tutulmaz. Sadece ağ worker'ı lwIP'e dokunur. `poll`/`epoll` readiness VFS socket bağlantısına yönelir; `setsockopt`/`getsockopt` güvenli `-ENOPROTOOPT` stub'larıdır. Mini-libc `socket`, `connect`, `send`/`sendto`, `recv`/`recvfrom` wrapper'ları negatif errno'yu `-1`/`errno` olarak çevirir; bunlar tam libc/POSIX uyumluluğu sağlamaz. Ayrıntılı kapsam ve Ring-3 QEMU HTTP probe durumu [`user-abi.md`](user-abi.md), [`net-stack-design.md`](net-stack-design.md) ve [`verification.md`](verification.md) içindedir.
 
 ## 6. NPKernel’e özgü extension syscall’ları
 
@@ -158,7 +166,7 @@ Extension yapıları, event type’ları, display metadata ve sabitler `include/
 - Buradaki “uygulanıyor” ifadesi dispatcher’da bir handler’a bağlandığını belirtir; her Linux flag/edge case’i kapsadığı anlamına gelmez.
 - Path çözümü bounded’dir: cwd-relative yollar, initramfs hiyerarşisi ve belirtilen persistence yolları çalışır; genel mount/permission namespace veya genel symlink graph’ı yoktur. `readlink` genel symlink desteği değildir.
 - `open`, `stat`, `execve` ve descriptor davranışlarını gerçek Linux filesystem varsayımlarıyla genişletmeyin; VFS/backend sınırlamalarını dikkate alın.
-- `clone`, futex, signal, poll/epoll ve persistent storage için TODO ve verification belgelerindeki bounded kapsam geçerlidir. Tam glibc/musl, GNU Bash, pthread, network, socket ya da device namespace uyumluluğu iddia edilmez.
+- `clone`, futex, signal, poll/epoll, socket ve persistent storage için TODO ve verification belgelerindeki bounded kapsam geçerlidir. Tam glibc/musl, GNU Bash, pthread, genel network/socket uyumluluğu ya da device namespace iddia edilmez.
 - İsim veya numara `include/npk/syscall.h`, gerçek dispatch `src/syscall/syscall.c` ile belirlenir. Bu doküman koddan farklı görünürse kaynak kodu ve ABI başlığını esas alıp dokümanı güncelleyin.
 
 ## 8. İlgili kaynaklar

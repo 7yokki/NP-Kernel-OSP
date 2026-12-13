@@ -18,7 +18,9 @@ typedef struct {
 
 void usb_init(void);
 void usb_poll(void);
-void usb_identify_xhci_device(uint8_t slot_id, uint8_t root_port, uint8_t speed);
+void usb_device_detached(uint8_t slot_id);
+bool usb_identify_xhci_device(uint8_t slot_id, uint8_t root_port, uint8_t speed);
+uint8_t xhci_last_completion_code(void);
 bool usb_get_hid_keyboard_info(uint8_t slot_id, uint8_t interface_number,
                                usb_hid_keyboard_info_t *info);
 
@@ -33,8 +35,13 @@ bool xhci_get_device_descriptor(uint8_t slot_id, uint16_t length,
 bool xhci_update_ep0_max_packet(uint8_t slot_id, uint16_t max_packet_size);
 bool xhci_configure_interrupt_in(uint8_t slot_id, uint8_t speed,
                                  uint8_t endpoint_address, uint16_t max_packet_size,
-                                 uint8_t interval);
-bool xhci_start_interrupt_in(uint8_t slot_id);
+                                 uint8_t interval, uint8_t interface_number);
+bool usb_get_hid_mouse_info(uint8_t slot_id, uint8_t interface_number,
+                            usb_hid_keyboard_info_t *info);
+
+bool xhci_start_interrupt_in(uint8_t slot_id, uint8_t interface_number);
+void usb_route_hid_report(uint8_t slot_id, uint8_t interface_number,
+                          const uint8_t *report, size_t length);
 void xhci_poll_keyboard_inputs(void);
 int xhci_register_driver(void);
 

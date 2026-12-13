@@ -43,6 +43,26 @@ static bool names_equal(const char *left, const char *right) {
     return *left == '\0' && *right == '\0';
 }
 
+void devmgr_unregister_device(const npk_device_identity_t *identity) {
+    if (!initialized || !identity) return;
+    size_t i = 0;
+    while (i != device_count) {
+        if (devices[i].identity.bus == identity->bus &&
+            devices[i].identity.location == identity->location &&
+            devices[i].identity.interface_number == identity->interface_number) {
+            size_t j = i + 1U;
+        while (j != device_count) {
+            devices[j - 1U] = devices[j];
+            ++j;
+        }
+        --device_count;
+        memset(&devices[device_count], 0, sizeof(devices[device_count]));
+        return;
+            }
+            ++i;
+    }
+}
+
 static void resolve_usb_config(npk_device_t *device) {
     if (!device || device->identity.bus != NPK_DEVICE_BUS_USB) return;
     if (device->identity.interface_number == 0xffU) {

@@ -1,0 +1,6 @@
+clean-build-check=0
+bash-qemu=0
+usb-qemu=0
+ahci-qemu=0
+default-clean-build-check=0
+OVERALL_EXIT_CODE=0

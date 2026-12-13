@@ -1,0 +1,331 @@
+nasm -f elf64 -g -F dwarf arch/x86_64/entry.asm -o build/arch/x86_64/entry.o
+ld.lld -m elf_x86_64 -nostdlib -z max-page-size=0x1000 --gc-sections -T linker.ld build/boot/limine_requests.o build/src/smp.o build/src/fs/procfs.o build/src/fs/vfs.o build/src/arch/idt.o build/src/arch/gdt.o build/src/arch/irq.o build/src/arch/timer.o build/src/panic.o build/src/console.o build/src/proc/process.o build/src/device/device_manager.o build/src/device/device_config.o build/src/kernel.o build/src/syscall/syscall.o build/src/log.o build/src/net/netdev.o build/src/net/lwip_port.o build/src/net/netstack.o build/src/acpi.o build/src/exec/elf.o build/src/memory/heap.o build/src/memory/vm.o build/src/memory/vmm.o build/src/memory/pmm.o build/src/string.o build/src/drivers/ahci.o build/src/drivers/usb_generic_keyboard.o build/src/drivers/ata.o build/src/drivers/xhci.o build/src/drivers/mouse.o build/src/drivers/block.o build/src/drivers/pci.o build/src/drivers/e1000.o build/src/drivers/usb.o build/src/drivers/vga.o build/src/drivers/keyboard.o build/src/drivers/font.o build/src/drivers/gop.o build/src/drivers/r8169.o build/third_party/lwip/src/core/def.o build/third_party/lwip/src/core/dns.o build/third_party/lwip/src/core/inet_chksum.o build/third_party/lwip/src/core/init.o build/third_party/lwip/src/core/ip.o build/third_party/lwip/src/core/mem.o build/third_party/lwip/src/core/memp.o build/third_party/lwip/src/core/netif.o build/third_party/lwip/src/core/pbuf.o build/third_party/lwip/src/core/raw.o build/third_party/lwip/src/core/stats.o build/third_party/lwip/src/core/sys.o build/third_party/lwip/src/core/tcp.o build/third_party/lwip/src/core/tcp_in.o build/third_party/lwip/src/core/tcp_out.o build/third_party/lwip/src/core/timeouts.o build/third_party/lwip/src/core/udp.o build/third_party/lwip/src/core/ipv4/dhcp.o build/third_party/lwip/src/core/ipv4/etharp.o build/third_party/lwip/src/core/ipv4/icmp.o build/third_party/lwip/src/core/ipv4/ip4.o build/third_party/lwip/src/core/ipv4/ip4_addr.o build/third_party/lwip/src/core/ipv4/ip4_frag.o build/third_party/lwip/src/netif/ethernet.o build/arch/x86_64/entry.o -o build/npkernel.elf
+/usr/bin/llvm-objcopy-18 --only-keep-debug build/npkernel.elf build/npkernel.debug
+cp build/npkernel.elf build/iso_root/boot/npkernel.elf
+cp build/initramfs.cpio build/iso_root/boot/initramfs.cpio
+cp build/limine.conf build/iso_root/boot/limine/limine.conf
+cp build/limine/limine-bios.sys build/iso_root/boot/limine/
+cp build/limine/limine-bios-cd.bin build/iso_root/boot/limine/
+cp build/limine/limine-uefi-cd.bin build/iso_root/boot/limine/
+cp build/limine/BOOTX64.EFI build/iso_root/EFI/BOOT/
+xorriso -as mkisofs -b boot/limine/limine-bios-cd.bin \
+	-no-emul-boot -boot-load-size 4 -boot-info-table \
+	--efi-boot boot/limine/limine-uefi-cd.bin -efi-boot-part \
+	--efi-boot-image --protective-msdos-label build/iso_root -o build/npkernel.iso
+xorriso 1.5.6 : RockRidge filesystem manipulator, libburnia project.
+
+Drive current: -outdev 'stdio:build/npkernel.iso'
+Media current: stdio file, overwriteable
+Media status : is blank
+Media summary: 0 sessions, 0 data blocks, 0 data, 36.9g free
+Added to ISO image: directory '/'='/home/ubuntu/npkernel/build/iso_root'
+xorriso : UPDATE :      11 files added in 1 seconds
+xorriso : UPDATE :      11 files added in 1 seconds
+ISO image produced: 2468 sectors
+Written to medium : 2468 sectors at LBA 0
+Writing to 'stdio:build/npkernel.iso' completed successfully.
+
+build/limine/limine bios-install build/npkernel.iso
+Physical block size of 512 bytes.
+Installing to GPT. Logical block size of 512 bytes.
+Secondary header at LBA 0x268f.
+Secondary header valid.
+Detected ISOHYBRID with a GUID partition table (GPT).
+Converting to MBR for improved compatibility...
+Conversion successful.
+No active partition found, some systems may not boot.
+Setting partition 1 as active to work around the issue...
+Installing to MBR.
+Stage 2 to be located at 0x200 and 0x2800.
+Reminder: Remember to copy the limine-bios.sys file in either
+          the root, /boot, /limine, or /boot/limine directories of
+          one of the partitions on the device, or boot will fail!
+Limine BIOS stages installed successfully!
+python3 tests/qemu_bash_smoke.py build/npkernel.iso
+ic_keyboard: HID keyboard usage/state
+       value=0x0000002c00000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x000000e100000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000002400000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000002400000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x000000e100000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000500000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000500000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000003400000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000003400000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000001100000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000001100000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000002800000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000002800000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000001300000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000001300000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000001a00000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000001a00000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000700000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000700000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000002800000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000002800000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000f00000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000f00000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000001600000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000001600000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000002800000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000002800000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000001800000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000001800000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000001100000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000001100000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000400000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000400000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000001000000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000001000000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000800000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000800000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000002c00000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000002c00000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000002e00000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000002e00000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000400000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000400000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000002800000001
+[INFO] net: worker heartbeat cycles
+       value=0x0000000000000016
+[INFO] net: worker heartbeat last stage
+       value=0x0000000000000005
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000002800000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000001300000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000001300000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000001600000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000001600000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000002800000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000002800000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000900000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000900000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000001500000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000001500000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000800000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000800000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000800000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000800000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000002800000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000002800000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000500000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000500000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000400000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000400000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000001600000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000001600000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000b00000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000b00000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000002c00000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000002c00000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000002e00000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000002e00000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000600000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000600000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000002c00000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000002c00000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x000000e100000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000001f00000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000001f00000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x000000e100000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000800000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000800000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000600000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000600000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000b00000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000b00000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000001200000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000001200000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000002c00000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000002c00000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000500000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000500000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000400000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000400000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000001600000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000001600000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000b00000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000b00000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x000000e100000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000002e00000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000002e00000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x000000e100000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000600000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000600000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x000000e100000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000002e00000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000002e00000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x000000e100000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000001000000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000001000000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000001200000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000001200000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000700000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000700000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000800000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000800000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x000000e100000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000002e00000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000002e00000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x000000e100000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000001200000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000001200000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000e00000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000000e00000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x000000e100000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000001f00000001
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000001f00000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x000000e100000000
+[INFO] usb_generic_keyboard: HID keyboard usage/state
+       value=0x0000002800000001
+[INFO] net: worker heartbeat cycles
+       value=0x000000000000001c
+[INFO] net: worker heartbeat last stage
+       value=0x0000000000000005
+[INFO] proc: fork child pid
+       value=0x0000000000000003
+[INFO] elf: secure PT_LOAD pages
+       value=0x0000000000000009
+[INFO] elf: entry point
+       value=0x0000000000400000
+[INFO] syscall: thread exit syscall completed; yielding to scheduler
+[FATAL] [ERROR] page_fault: fault address
+       value=0xfffffffffffffff0
+[ERROR] page_fault: instruction pointer
+       value=0xffffffff80015147
+[ERROR] page_fault: error code
+       value=0x0000000000000000
+[ERROR] page_fault: code segment
+       value=0x0000000000000008
+[FATAL] panic: fatal page fault
+
+bash -c did not execute the existing relative script file
+make: *** [Makefile:220: test-bash-qemu] Error 1

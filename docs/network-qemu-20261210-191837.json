@@ -1,0 +1,188 @@
+{
+  "date": "20261210-191837",
+  "command": [
+    "qemu-system-x86_64",
+    "-M",
+    "q35",
+    "-m",
+    "512M",
+    "-smp",
+    "1",
+    "-cdrom",
+    "/home/ubuntu/npkernel/build/npkernel.iso",
+    "-display",
+    "none",
+    "-serial",
+    "file:/tmp/npk-net-qemu-48n326f6/serial.log",
+    "-netdev",
+    "user,id=n0",
+    "-device",
+    "e1000,netdev=n0",
+    "-object",
+    "filter-dump,id=f0,netdev=n0,file=/tmp/npk-net-qemu-48n326f6/capture.pcap",
+    "-no-reboot",
+    "-no-shutdown"
+  ],
+  "serial_log": "docs/network-qemu-20261210-191837.log",
+  "pcap": "docs/network-qemu-20261210-191837.pcap",
+  "pcap_summary": {
+    "frames": 12,
+    "dhcp": [
+      {
+        "xid": "00000000",
+        "type": 1,
+        "chaddr": "52:54:00:12:34:56",
+        "source_port": 68,
+        "dest_port": 67,
+        "source_ip": "0.0.0.0",
+        "dest_ip": "255.255.255.255"
+      },
+      {
+        "xid": "00000000",
+        "type": 2,
+        "chaddr": "52:54:00:12:34:56",
+        "source_port": 67,
+        "dest_port": 68,
+        "source_ip": "10.0.2.2",
+        "dest_ip": "255.255.255.255"
+      },
+      {
+        "xid": "00000000",
+        "type": 3,
+        "chaddr": "52:54:00:12:34:56",
+        "source_port": 68,
+        "dest_port": 67,
+        "source_ip": "0.0.0.0",
+        "dest_ip": "255.255.255.255"
+      },
+      {
+        "xid": "00000000",
+        "type": 5,
+        "chaddr": "52:54:00:12:34:56",
+        "source_port": 67,
+        "dest_port": 68,
+        "source_ip": "10.0.2.2",
+        "dest_ip": "255.255.255.255"
+      }
+    ],
+    "dhcp_dora_xids": [
+      "00000000"
+    ],
+    "arp": [
+      {
+        "op": 1,
+        "sender_ip": "0.0.0.0",
+        "target_ip": "10.0.2.15",
+        "sender_mac": "52:54:00:12:34:56"
+      },
+      {
+        "op": 1,
+        "sender_ip": "0.0.0.0",
+        "target_ip": "10.0.2.15",
+        "sender_mac": "52:54:00:12:34:56"
+      },
+      {
+        "op": 1,
+        "sender_ip": "0.0.0.0",
+        "target_ip": "10.0.2.15",
+        "sender_mac": "52:54:00:12:34:56"
+      },
+      {
+        "op": 1,
+        "sender_ip": "10.0.2.15",
+        "target_ip": "10.0.2.15",
+        "sender_mac": "52:54:00:12:34:56"
+      },
+      {
+        "op": 1,
+        "sender_ip": "10.0.2.15",
+        "target_ip": "10.0.2.2",
+        "sender_mac": "52:54:00:12:34:56"
+      },
+      {
+        "op": 2,
+        "sender_ip": "10.0.2.2",
+        "target_ip": "10.0.2.15",
+        "sender_mac": "52:55:0a:00:02:02"
+      }
+    ],
+    "gateway_arp_requests": [
+      {
+        "op": 1,
+        "sender_ip": "10.0.2.15",
+        "target_ip": "10.0.2.2",
+        "sender_mac": "52:54:00:12:34:56"
+      }
+    ],
+    "gateway_arp_replies": [
+      {
+        "op": 2,
+        "sender_ip": "10.0.2.2",
+        "target_ip": "10.0.2.15",
+        "sender_mac": "52:55:0a:00:02:02"
+      }
+    ],
+    "icmp": [
+      {
+        "type": 8,
+        "source": "10.0.2.15",
+        "dest": "10.0.2.2",
+        "id": 20048,
+        "sequence": 1,
+        "checksum_ok": true
+      },
+      {
+        "type": 0,
+        "source": "10.0.2.2",
+        "dest": "10.0.2.15",
+        "id": 20048,
+        "sequence": 1,
+        "checksum_ok": true
+      }
+    ],
+    "gateway_echo_requests": [
+      {
+        "type": 8,
+        "source": "10.0.2.15",
+        "dest": "10.0.2.2",
+        "id": 20048,
+        "sequence": 1,
+        "checksum_ok": true
+      }
+    ],
+    "gateway_echo_replies": [
+      {
+        "type": 0,
+        "source": "10.0.2.2",
+        "dest": "10.0.2.15",
+        "id": 20048,
+        "sequence": 1,
+        "checksum_ok": true
+      }
+    ],
+    "matched_echo": [
+      {
+        "type": 8,
+        "source": "10.0.2.15",
+        "dest": "10.0.2.2",
+        "id": 20048,
+        "sequence": 1,
+        "checksum_ok": true
+      }
+    ]
+  },
+  "missing_serial_markers": [],
+  "netdev_counters": {
+    "rx_packets": 4,
+    "tx_packets": 8
+  },
+  "checks": {
+    "dhcp_dora": true,
+    "gateway_arp_request": true,
+    "gateway_arp_reply": true,
+    "gateway_icmp_echo_roundtrip": true,
+    "dhcp_bound_log": true,
+    "ping_success_log": true,
+    "rx_tx_counters_nonzero": true
+  }
+}

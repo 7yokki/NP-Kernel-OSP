@@ -1,0 +1,62 @@
+#ifndef NPK_LWIPOPTS_H
+#define NPK_LWIPOPTS_H
+
+#define NO_SYS 1
+#define SYS_LIGHTWEIGHT_PROT 0
+
+#define LWIP_IPV4 1
+#define LWIP_IPV6 0
+#define LWIP_ETHERNET 1
+#define LWIP_ARP 1
+#define LWIP_ICMP 1
+#define LWIP_IGMP 0
+#define LWIP_DHCP 1
+#define LWIP_AUTOIP 0
+#define LWIP_DNS 1
+#define LWIP_UDP 1
+#define LWIP_TCP 1
+#define LWIP_RAW 1
+#define LWIP_NETCONN 0
+#define LWIP_SOCKET 0
+#define LWIP_TIMERS 1
+#define LWIP_NETIF_API 0
+#define LWIP_TCPIP_CORE_LOCKING 0
+#define LWIP_NETIF_LINK_CALLBACK 1
+#define LWIP_NETIF_HOSTNAME 1
+
+#define MEM_ALIGNMENT 8
+#define MEM_SIZE (64U * 1024U)
+#define MEM_LIBC_MALLOC 0
+#define MEMP_MEM_MALLOC 0
+#define MEMP_NUM_PBUF 24
+#define MEMP_NUM_RAW_PCB 4
+#define MEMP_NUM_UDP_PCB 8
+#define MEMP_NUM_TCP_PCB 8
+#define MEMP_NUM_TCP_PCB_LISTEN 4
+#define MEMP_NUM_TCP_SEG 32
+#define MEMP_NUM_SYS_TIMEOUT 16
+#define PBUF_POOL_SIZE 24
+#define PBUF_POOL_BUFSIZE 1600
+#define PBUF_LINK_HLEN 14
+
+#define TCP_MSS 1460
+#define TCP_WND (8U * TCP_MSS)
+#define TCP_SND_BUF (8U * TCP_MSS)
+#define TCP_SND_QUEUELEN 24
+#define TCP_QUEUE_OOSEQ 0
+#define LWIP_TCP_KEEPALIVE 0
+#define LWIP_WND_SCALE 0
+#define LWIP_CHECKSUM_CTRL_PER_NETIF 0
+#define CHECKSUM_GEN_IP 1
+#define CHECKSUM_GEN_UDP 1
+#define CHECKSUM_GEN_TCP 1
+#define CHECKSUM_CHECK_IP 1
+#define CHECKSUM_CHECK_UDP 1
+#define CHECKSUM_CHECK_TCP 1
+
+#define LWIP_STATS 0
+#define LWIP_PROVIDE_ERRNO 1
+#define LWIP_ERRNO_STDINCLUDE 0
+#define LWIP_RAND() npk_lwip_rand()
+
+#endif

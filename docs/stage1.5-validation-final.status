@@ -1,0 +1,6 @@
+clean-build-check=0
+test-bash-qemu=0
+test-usb-qemu=0
+test-ahci-qemu=0
+test-net-qemu=0
+default-clean-build-check=0

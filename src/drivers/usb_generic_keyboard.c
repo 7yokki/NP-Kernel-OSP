@@ -4,6 +4,7 @@
 #include <npk/string.h>
 #include <npk/usb.h>
 #include <npk/usb_generic_keyboard.h>
+#include <npk/usb_status.h>
 
 #define HID_CLASS 0x03U
 #define HID_SUBCLASS_BOOT 0x01U
@@ -11,20 +12,47 @@
 #define HID_DESCRIPTOR_REPORT 0x22U
 #define HID_GET_DESCRIPTOR 0x06U
 #define HID_SET_PROTOCOL 0x0bU
-#define USB_GENERIC_KEYBOARD_MAX_REPORT_DESCRIPTOR 512U
-#define USB_GENERIC_KEYBOARD_MAX_SLOTS 16U
+#define USB_GENERIC_KEYBOARD_MAX_REPORT_DESCRIPTOR 4096U
+#define USB_GENERIC_KEYBOARD_MAX_SLOTS 64U
+#define USB_GENERIC_KEYBOARD_MAX_INTERFACES 32U
 
-static usb_generic_keyboard_state_t keyboard_states[USB_GENERIC_KEYBOARD_MAX_SLOTS + 1U];
+static usb_generic_keyboard_state_t keyboard_states[USB_GENERIC_KEYBOARD_MAX_SLOTS + 1U][USB_GENERIC_KEYBOARD_MAX_INTERFACES];
 static uint8_t report_descriptor[USB_GENERIC_KEYBOARD_MAX_REPORT_DESCRIPTOR];
 
-static const npk_device_id_t keyboard_ids[] = {{
-    .bus = NPK_DEVICE_BUS_USB,
-    .match_flags = NPK_DEVICE_MATCH_CLASS | NPK_DEVICE_MATCH_SUBCLASS |
-                   NPK_DEVICE_MATCH_PROTOCOL,
-    .class_code = HID_CLASS,
-    .subclass = HID_SUBCLASS_BOOT,
-    .protocol = HID_PROTOCOL_KEYBOARD
-}};
+static const npk_device_id_t keyboard_ids[] = {
+    {
+        .bus = NPK_DEVICE_BUS_USB,
+        .match_flags = NPK_DEVICE_MATCH_CLASS | NPK_DEVICE_MATCH_SUBCLASS |
+                       NPK_DEVICE_MATCH_PROTOCOL,
+        .class_code = HID_CLASS,
+        .subclass = HID_SUBCLASS_BOOT,
+        .protocol = HID_PROTOCOL_KEYBOARD
+    },
+    {
+        .bus = NPK_DEVICE_BUS_USB,
+        .match_flags = NPK_DEVICE_MATCH_CLASS | NPK_DEVICE_MATCH_SUBCLASS |
+                       NPK_DEVICE_MATCH_PROTOCOL,
+        .class_code = HID_CLASS,
+        .subclass = 0x00U,
+        .protocol = HID_PROTOCOL_KEYBOARD
+    },
+    {
+        .bus = NPK_DEVICE_BUS_USB,
+        .match_flags = NPK_DEVICE_MATCH_CLASS | NPK_DEVICE_MATCH_SUBCLASS |
+                       NPK_DEVICE_MATCH_PROTOCOL,
+        .class_code = HID_CLASS,
+        .subclass = 0x00U,
+        .protocol = 0x00U
+    },
+    {
+        .bus = NPK_DEVICE_BUS_USB,
+        .match_flags = NPK_DEVICE_MATCH_CLASS | NPK_DEVICE_MATCH_SUBCLASS |
+                       NPK_DEVICE_MATCH_PROTOCOL,
+        .class_code = HID_CLASS,
+        .subclass = HID_SUBCLASS_BOOT,
+        .protocol = 0x00U
+    }
+};
 
 static bool report_descriptor_has_keyboard_application(const uint8_t *bytes,
                                                         size_t length) {
@@ -147,10 +175,15 @@ static int usb_generic_keyboard_probe(npk_device_t *device) {
         device->identity.interface_number == 0xffU)
         return -22;
     uint8_t slot_id = (uint8_t)device->identity.location;
+    uint8_t interface_number = device->identity.interface_number;
     if (!slot_id || slot_id > USB_GENERIC_KEYBOARD_MAX_SLOTS) return -19;
+    if (interface_number >= USB_GENERIC_KEYBOARD_MAX_INTERFACES) {
+        log_message(LOG_WARN, "usb_generic_keyboard", "HID interface number exceeds supported bound");
+        return -22;
+    }
 
     usb_hid_keyboard_info_t info;
-    if (!usb_get_hid_keyboard_info(slot_id, device->identity.interface_number, &info)) {
+    if (!usb_get_hid_keyboard_info(slot_id, interface_number, &info)) {
         log_message(LOG_WARN, "usb_generic_keyboard", "no validated boot-keyboard interface metadata");
         return -19;
     }
@@ -173,17 +206,22 @@ static int usb_generic_keyboard_probe(npk_device_t *device) {
 
     /* HID 1.11: SET_PROTOCOL value 0 selects the standardized boot report. */
     if (!xhci_control_request(slot_id, 0x21U, HID_SET_PROTOCOL, 0U,
-                              info.interface_number, NULL, 0U, 0U, NULL)) {
-        log_message(LOG_WARN, "usb_generic_keyboard", "HID boot protocol selection failed");
-        return -5;
+        info.interface_number, NULL, 0U, 0U, NULL)) {
+        log_message(LOG_WARN, "usb_generic_keyboard", "HID SET_PROTOCOL failed; assuming default boot report");
     }
 
-    memset(&keyboard_states[slot_id], 0, sizeof(keyboard_states[slot_id]));
-    if (!xhci_start_interrupt_in(slot_id)) {
+    /* HID 1.11: SET_IDLE (0x0A) with duration=0 silences duplicate reports until key state changes. */
+    (void)xhci_control_request(slot_id, 0x21U, 0x0AU, 0U,
+                               info.interface_number, NULL, 0U, 0U, NULL);
+
+    memset(&keyboard_states[slot_id][interface_number], 0,
+           sizeof(keyboard_states[slot_id][interface_number]));
+    if (!xhci_start_interrupt_in(slot_id, interface_number)) {
         log_message(LOG_WARN, "usb_generic_keyboard", "xHCI interrupt-IN transfer could not be started");
         return -5;
     }
     log_message(LOG_INFO, "usb_generic_keyboard", "boot-protocol input enabled; polling HID reports");
+    usb_status_keyboard_bound();
     return 0;
 }
 
@@ -198,10 +236,13 @@ int usb_generic_keyboard_register_driver(void) {
     return devmgr_register_driver(&keyboard_driver);
 }
 
-void usb_generic_keyboard_receive_report(uint8_t slot_id,
+void usb_generic_keyboard_receive_report(uint8_t slot_id, uint8_t interface_number,
                                          const uint8_t *report, size_t length) {
-    if (!slot_id || slot_id > USB_GENERIC_KEYBOARD_MAX_SLOTS) return;
-    usb_generic_keyboard_state_t *state = &keyboard_states[slot_id];
+    if (!slot_id || slot_id > USB_GENERIC_KEYBOARD_MAX_SLOTS ||
+        interface_number >= USB_GENERIC_KEYBOARD_MAX_INTERFACES) return;
+    usb_generic_keyboard_state_t *state =
+        &keyboard_states[slot_id][interface_number];
+    usb_status_event();
     if (!usb_generic_keyboard_process_report(state, report, length, slot_id))
         LOG_WARNF("usb_generic_keyboard", "invalid HID boot report for slot", slot_id);
 }

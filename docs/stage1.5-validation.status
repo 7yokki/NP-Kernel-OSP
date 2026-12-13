@@ -1,0 +1,8 @@
+[RUN] clean-build-check
+clean-build-check=0
+[RUN] test-usb-qemu
+test-usb-qemu=0
+[RUN] test-ahci-qemu
+test-ahci-qemu=0
+[RUN] test-net-qemu
+test-net-qemu=0

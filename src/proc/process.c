@@ -20,22 +20,47 @@ extern void restore_user_frame_from_kernel(uint64_t *frame) __attribute__((noret
 extern void restore_syscall_frame_from_kernel(uint64_t *frame) __attribute__((noreturn));
 extern void enter_user_mode(uint64_t entry, uint64_t stack_top);
 extern void arch_halt(void);
+extern uint64_t context_save(cpu_context_t *context);
+extern void context_restore(const cpu_context_t *context) __attribute__((noreturn));
 
 static process_t processes[NPK_MAX_PROCESSES];
 static thread_t threads[NPK_MAX_THREADS];
 static uint64_t next_pid = 1;
 static uint64_t next_tid = 1;
-static thread_t *current;
+#define NPK_SCHEDULER_MAX_CPUS 16U
+typedef struct {
+    thread_t *current;
+    thread_t *idle_thread;
+    uint64_t ticks;
+    bool reschedule_pending;
+} scheduler_cpu_state_t;
+
+static scheduler_cpu_state_t scheduler_cpus[NPK_SCHEDULER_MAX_CPUS] __attribute__((aligned(64)));
+static scheduler_cpu_state_t *scheduler_state(void) {
+    uint32_t cpu = arch_cpu_index();
+    if (cpu >= NPK_SCHEDULER_MAX_CPUS) cpu = 0;
+    return &scheduler_cpus[cpu];
+}
+
+#define current (scheduler_state()->current)
+#define scheduler_ticks (scheduler_state()->ticks)
+#define reschedule_pending (scheduler_state()->reschedule_pending)
+#define bsp_idle_thread (scheduler_cpus[0].idle_thread)
 static process_t *kernel_process;
-static thread_t *bsp_idle_thread;
-static uint64_t scheduler_ticks;
-static bool reschedule_pending;
 static paddr_t kernel_address_space_root;
+static bool scheduler_trace_yield_saved;
+static bool scheduler_trace_continuation_resumed;
+static uint32_t scheduler_trace_kernel_select_count;
+static uint32_t scheduler_trace_user_irq_count;
+static uint32_t scheduler_trace_kernel_irq_count;
+static uint32_t scheduler_trace_kernel_yield_count;
+static uint32_t scheduler_trace_user_select_count;
+static uint32_t scheduler_trace_yield_select_count;
+static bool scheduler_trace_user_frame_logged;
 
 #define INTERRUPT_GPR_QWORDS 15U
-#define INTERRUPT_KERNEL_QWORDS 18U
 #define INTERRUPT_USER_QWORDS 20U
-#define KERNEL_CS 0x08ULL
+#define SAVED_FRAME_KERNEL_CONTINUATION 2U
 #define USER_CS 0x23ULL
 #define USER_SS 0x1bULL
 #define PROCESS_EFAULT 14
@@ -129,36 +154,6 @@ static uint64_t *prepare_fork_frame_with_stack(thread_t *thread, const syscall_f
 
 static uint64_t *prepare_fork_frame(thread_t *thread, const syscall_frame_t *parent) {
     return prepare_fork_frame_with_stack(thread, parent, 0);
-}
-
-static uint64_t *materialize_context_frame(thread_t *thread) {
-    if (!thread || !thread->context.rip || !thread->context.rsp) return NULL;
-    /* context_switch resumes with RET. Place an IRET frame immediately below
-     * the saved return address and make the post-IRET RSP skip that address. */
-    uint64_t frame_address = thread->context.rsp + sizeof(uint64_t) - INTERRUPT_KERNEL_QWORDS * sizeof(uint64_t);
-    uint64_t *frame = (uint64_t *)frame_address;
-    memset(frame, 0, INTERRUPT_KERNEL_QWORDS * sizeof(uint64_t));
-    frame[0] = thread->context.r15;
-    frame[1] = thread->context.r14;
-    frame[2] = thread->context.r13;
-    frame[3] = thread->context.r12;
-    frame[4] = thread->context.r11;
-    frame[5] = thread->context.r10;
-    frame[6] = thread->context.r9;
-    frame[7] = thread->context.r8;
-    frame[8] = thread->context.rbp;
-    frame[9] = thread->context.rdi;
-    frame[10] = thread->context.rsi;
-    frame[11] = thread->context.rdx;
-    frame[12] = thread->context.rcx;
-    frame[13] = thread->context.rbx;
-    frame[14] = thread->context.rax;
-    frame[15] = thread->context.rip;
-    frame[16] = KERNEL_CS;
-    frame[17] = thread->context.rflags ? thread->context.rflags : 0x202;
-    thread->saved_interrupt_frame = frame;
-    thread->saved_frame_kind = 0;
-    return frame;
 }
 
 static bool wait_target_matches(int64_t target_pid, const process_t *child) {
@@ -801,6 +796,7 @@ static thread_t *next_non_idle_runnable(thread_t *from) {
 void process_init(void) {
     memset(processes, 0, sizeof(processes));
     memset(threads, 0, sizeof(threads));
+    memset(scheduler_cpus, 0, sizeof(scheduler_cpus));
     kernel_process = &processes[0];
     kernel_process->pid = next_pid++;
     kernel_process->thread_count = 1;
@@ -1614,22 +1610,45 @@ uint64_t *scheduler_preempt(uint64_t *interrupt_frame) {
      * the CPU is the authoritative privilege indicator. */
     bool interrupted_user = (interrupt_frame[16] & 3ULL) == 3ULL;
     if (!interrupted_user) {
+        if (scheduler_trace_kernel_irq_count < 4U) {
+            ++scheduler_trace_kernel_irq_count;
+            LOG_INFOF("sched", "kernel-mode PIT frame observed", timer_ticks());
+        }
         reschedule_pending = next_non_idle_runnable(current) != NULL;
         return interrupt_frame;
+    }
+    if (scheduler_trace_user_irq_count < 4U) {
+        ++scheduler_trace_user_irq_count;
+        LOG_INFOF("sched", "user-mode timer preemption", current->tid);
     }
     current->saved_interrupt_frame = interrupt_frame;
     current->saved_frame_kind = 0;
     current->state = THREAD_RUNNING;
     thread_t *next_thread = next_non_idle_runnable(current);
+    if (scheduler_trace_user_select_count < 4U) {
+        ++scheduler_trace_user_select_count;
+        LOG_INFOF("sched", "user preempt current tid", current->tid);
+        LOG_INFOF("sched", "user preempt selected tid", next_thread ? next_thread->tid : 0);
+        LOG_INFOF("sched", "user preempt selected ring", next_thread ? next_thread->privilege_ring : 0xffU);
+    }
     if (!next_thread) {
         reschedule_pending = false;
         return interrupt_frame;
     }
     current->state = THREAD_READY;
+    if (next_thread->privilege_ring == 0 && scheduler_trace_kernel_select_count < 4U) {
+        ++scheduler_trace_kernel_select_count;
+        LOG_INFOF("sched", "user timer selected kernel thread", next_thread->tid);
+    }
     activate_thread(next_thread);
     reschedule_pending = false;
+    if (next_thread->privilege_ring == 0 ||
+        next_thread->saved_frame_kind == SAVED_FRAME_KERNEL_CONTINUATION)
+        context_restore(&next_thread->context);
+    if (next_thread->saved_frame_kind == 1U)
+        restore_syscall_frame_from_kernel(next_thread->saved_interrupt_frame);
     if (!next_thread->saved_interrupt_frame)
-        next_thread->saved_interrupt_frame = materialize_context_frame(next_thread);
+        panic("scheduler_preempt: runnable user thread has no interrupt frame");
     if (next_thread->saved_interrupt_frame && next_thread->saved_frame_kind == 0 &&
         (next_thread->saved_interrupt_frame[16] & 3ULL) == 3ULL)
         (void)process_deliver_pending_signal(next_thread->saved_interrupt_frame);
@@ -1645,6 +1664,18 @@ void scheduler_yield(void) {
     __asm__ volatile("cli" ::: "memory");
     thread_t *old_thread = current;
     thread_t *next_thread = next_runnable(old_thread);
+    if (scheduler_trace_yield_select_count < 4U) {
+        ++scheduler_trace_yield_select_count;
+        LOG_INFOF("sched", "yield current tid", old_thread ? old_thread->tid : 0);
+        LOG_INFOF("sched", "yield current state", old_thread ? old_thread->state : 0xffU);
+        LOG_INFOF("sched", "yield selected tid", next_thread ? next_thread->tid : 0);
+        LOG_INFOF("sched", "yield selected state", next_thread ? next_thread->state : 0xffU);
+        LOG_INFOF("sched", "yield selected ring", next_thread ? next_thread->privilege_ring : 0xffU);
+    }
+    if (old_thread && old_thread->privilege_ring == 0 && scheduler_trace_kernel_yield_count < 4U) {
+        ++scheduler_trace_kernel_yield_count;
+        LOG_INFOF("sched", "kernel voluntary yield entered", old_thread->tid);
+    }
     if (!old_thread || !next_thread || next_thread == old_thread) {
         reschedule_pending = false;
         /* A terminating ring-3 syscall falls through to arch_halt(). Do not
@@ -1657,19 +1688,58 @@ void scheduler_yield(void) {
     bool blocked_old_thread = old_thread->state == THREAD_BLOCKED;
     if (old_thread->state == THREAD_RUNNING) old_thread->state = THREAD_READY;
     if (!blocked_old_thread) old_thread->saved_interrupt_frame = NULL;
+    if (old_thread->privilege_ring == 0 && next_thread->privilege_ring == 3 &&
+        !scheduler_trace_yield_saved) {
+        scheduler_trace_yield_saved = true;
+        LOG_INFOF("sched", "saving worker continuation before ring3 handoff", old_thread->tid);
+    }
+    if (old_thread->privilege_ring == 0 && next_thread->privilege_ring == 3 &&
+        context_save(&old_thread->context) != 0) {
+        if (!scheduler_trace_continuation_resumed) {
+            scheduler_trace_continuation_resumed = true;
+            LOG_INFOF("sched", "kernel continuation resumed", old_thread->tid);
+        }
+        /* A later ring-3 timer handoff restored this continuation at the
+         * context_save call site. Return to the kernel worker, not the stale
+         * ring-3 target selected during the original yield. */
+        __asm__ volatile("sti" ::: "memory");
+        return;
+    }
+    bool save_user_kernel_continuation = old_thread->privilege_ring == 3 &&
+                                         next_thread->privilege_ring == 0;
+    if (save_user_kernel_continuation)
+        old_thread->saved_frame_kind = SAVED_FRAME_KERNEL_CONTINUATION;
+    bool save_user_user_continuation = old_thread->privilege_ring == 3 &&
+                                       next_thread->privilege_ring == 3;
+    if (save_user_user_continuation) {
+        old_thread->saved_frame_kind = SAVED_FRAME_KERNEL_CONTINUATION;
+        if (context_save(&old_thread->context) != 0) {
+            old_thread->saved_frame_kind = 0;
+            __asm__ volatile("sti" ::: "memory");
+            return;
+        }
+    }
     activate_thread(next_thread);
     /* Reaping here is unsafe: scheduler_yield still executes on old_thread's
      * kernel stack. A resumed parent wait4 frame owns child reclamation. */
     reschedule_pending = false;
     if (next_thread->privilege_ring == 0) {
-        /* A terminating syscall cannot return through SYSRET. The target
-         * kernel thread already has a SysV-aligned RET bootstrap stack. */
+        /* Voluntary kernel-to-kernel switches use the SysV RET continuation. */
         context_switch(&old_thread->context, &next_thread->context);
+        if (save_user_kernel_continuation)
+            old_thread->saved_frame_kind = 0;
         return;
     }
+    if (next_thread->saved_frame_kind == SAVED_FRAME_KERNEL_CONTINUATION)
+        context_restore(&next_thread->context);
     if (!next_thread->saved_interrupt_frame)
-        next_thread->saved_interrupt_frame = materialize_context_frame(next_thread);
+        panic("scheduler_yield: runnable user thread has no interrupt frame");
     if (next_thread->saved_interrupt_frame) {
+        if (next_thread->privilege_ring == 3 && !scheduler_trace_user_frame_logged) {
+            scheduler_trace_user_frame_logged = true;
+            LOG_INFOF("sched", "restoring user frame RFLAGS", next_thread->saved_interrupt_frame[17]);
+            LOG_INFOF("sched", "restoring user frame CS", next_thread->saved_interrupt_frame[16]);
+        }
         if (next_thread->saved_frame_kind == 0 &&
             (next_thread->saved_interrupt_frame[16] & 3ULL) == 3ULL)
             (void)process_deliver_pending_signal(next_thread->saved_interrupt_frame);

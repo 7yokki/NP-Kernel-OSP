@@ -1,0 +1,8 @@
+Aşama 1.4 strict network test
+Command: make test-net-qemu
+Result: EXIT_CODE=0; [QEMU] PASS
+Gate report: docs/network-qemu-20261210-203955.json
+Serial log: docs/network-qemu-20261210-203955.log
+PCAP: docs/network-qemu-20261210-203955.pcap
+Checks: 25/25 true. DHCP/DNS, boot-time kernel TCP/HTTP, Ring-3 UDP DNS, Ring-3 TCP connect/write/read, HTTP/1.1 200 copied to userspace, process exit status 0, and second TCP response transaction passed. TCP response payloads are reassembled across segments by the PCAP checker.
+The test target restored the default NPK_NET_BOOT_SELFTEST=0 build.

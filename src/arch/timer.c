@@ -1,5 +1,6 @@
 #include <npk/arch.h>
 #include <npk/log.h>
+#include <npk/process.h>
 #include <npk/timer.h>
 
 #define PIT_INPUT_HZ 1193182U
@@ -32,6 +33,10 @@ void timer_sleep_ticks(uint64_t duration) {
      * with IF set so the PIT can wake the CPU; restore the kernel invariant
      * after every wake. The segment layout used by SYSCALL keeps the IRET
      * return frame valid for this nested kernel interrupt. */
-    while ((int64_t)(ticks - deadline) < 0)
+    while ((int64_t)(ticks - deadline) < 0) {
         __asm__ volatile ("sti; hlt; cli" ::: "memory");
+        /* IRQ handlers only mark work runnable. Switch at this safe kernel
+         * call boundary, never from the interrupt stack continuation. */
+        if (scheduler_reschedule_pending()) scheduler_yield();
+    }
 }

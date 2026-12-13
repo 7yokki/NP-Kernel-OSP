@@ -1,0 +1,6 @@
+python3 tests/qemu_usb_smoke.py build/npkernel.iso
+QEMU_USB_HID_KEYBOARD passed
+Assertions: USB device/interface recognized; xHCI endpoint configured; HID driver bound; 
+QMP-injected HID usages 0x04–0x0b (a–h) press/release reached the kernel; 
+16 reports exercised the interrupt transfer ring wrap/cycle transition.
+Serial log: /home/ubuntu/npkernel/build/qemu-usb-smoke.serial.log

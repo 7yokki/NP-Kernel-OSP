@@ -1,22 +1,28 @@
 #include <npk/acpi.h>
+#include <npk/ahci.h>
 #include <npk/arch.h>
 #include <npk/block.h>
 #include <npk/boot.h>
 #include <npk/elf.h>
 #include <npk/console.h>
 #include <npk/device_manager.h>
+#include <npk/e1000.h>
 #include <npk/heap.h>
 #include <npk/keyboard.h>
 #include <npk/log.h>
 #include <npk/memory.h>
+#include <npk/netdev.h>
+#include <npk/netstack.h>
 #include <npk/panic.h>
 #include <npk/process.h>
+#include <npk/r8169.h>
 #include <npk/string.h>
 #include <npk/syscall.h>
 #include <npk/smp.h>
 #include <npk/vfs.h>
 #include <npk/vm.h>
 #include <npk/usb.h>
+#include <npk/usb_status.h>
 
 extern void vga_init(void);
 extern uint64_t limine_base_revision[3];
@@ -27,8 +33,11 @@ extern uint64_t limine_base_revision[3];
 #ifndef NPK_ENABLE_USER_SHELL
 #define NPK_ENABLE_USER_SHELL 1
 #endif
+#ifndef USB_DEBUG
+#define USB_DEBUG 0
+#endif
 
-#if NPK_ENABLE_USER_SHELL || NPK_ENABLE_USER_DEMO
+#if (NPK_ENABLE_USER_SHELL || NPK_ENABLE_USER_DEMO) && !(defined(USB_DEBUG) && USB_DEBUG == 1)
 static void kernel_launch_user_image(const char *path) {
     int fd = vfs_open(path);
     ssize_t size = fd >= 0 ? vfs_size(fd) : -1;
@@ -83,8 +92,8 @@ static void kernel_demo(void) {
     if (heap_ok) log_message(LOG_INFO, "heap", "kmalloc/kcalloc/kfree integrity check passed");
     else log_message(LOG_ERROR, "heap", "kernel heap integrity check failed");
     uint8_t sector[ NPK_SECTOR_SIZE ];
-    int ata_result = ata_read_sectors(0, 1, sector);
-    LOG_INFOF("ata", "read sector 0 result", (uint64_t)(uint32_t)ata_result);
+    int block_result = block_read_sectors(0, 1, sector);
+    LOG_INFOF("block", "read sector 0 result", (uint64_t)(uint32_t)block_result);
     process_t vm_test_process;
     memset(&vm_test_process, 0, sizeof(vm_test_process));
     vm_test_process.alive = 1;
@@ -132,9 +141,11 @@ static void kernel_demo(void) {
         if (bytes > 0) {
             sample[bytes] = '\0';
             LOG_INFOF("vfs", "initramfs README.txt bytes", (uint64_t)bytes);
+#if !(defined(USB_DEBUG) && USB_DEBUG == 1)
             console_write("[VFS] /README.txt: ");
             console_write(sample);
             console_write("\n");
+#endif
         }
     } else {
         log_message(LOG_WARN, "vfs", "sample initramfs file is unavailable");
@@ -155,10 +166,13 @@ void kernel_main(void) {
     console_init();
     log_init();
     console_clear();
+    usb_status_init();
     devmgr_init();
 
+#if !(defined(USB_DEBUG) && USB_DEBUG == 1)
     console_write("NPKernel / No Problem Kernel\n");
     console_write("x86_64 | C17 + NASM | Limine + UEFI/GOP\n\n");
+#endif
     LOG_INFOF("boot", "Limine base revision", LIMINE_LOADED_BASE_REVISION);
     if (g_boot_info.framebuffer) {
         LOG_INFOF("gop", "framebuffer width", g_boot_info.framebuffer->width);
@@ -172,20 +186,32 @@ void kernel_main(void) {
     vmm_init();
     kheap_init();
     keyboard_init();
+    block_storage_init();
     ata_init();
+    int ahci_result = ahci_register_driver();
+    if (ahci_result != 0)
+        LOG_WARNF("ahci", "driver registration result", (uint64_t)(uint32_t)ahci_result);
+    netdev_init();
+    size_t rtl8169_supported = r8169_identify_devices();
+    LOG_INFOF("r8169", "whitelisted devices identified", rtl8169_supported);
+    int e1000_result = e1000_register_driver();
+    if (e1000_result != 0 && e1000_result != -19)
+        LOG_WARNF("e1000", "driver registration result", (uint64_t)(uint32_t)e1000_result);
     process_init();
     vfs_init();
     devmgr_load_default_config();
     usb_init();
     syscall_init();
     kernel_demo();
+    if (netdev_count() != 0 && !netstack_start_worker())
+        log_message(LOG_WARN, "net", "network stack worker unavailable");
 
     log_message(LOG_INFO, "boot", "NPKernel initialization complete; interrupts enabled");
-#if NPK_ENABLE_USER_SHELL
+#if NPK_ENABLE_USER_SHELL && !(defined(USB_DEBUG) && USB_DEBUG == 1)
     console_set_color(0xf2f5fa, 0x000000);
     console_clear();
     kernel_launch_user_image("/bin/bash.elf");
-#elif NPK_ENABLE_USER_DEMO
+#elif NPK_ENABLE_USER_DEMO && !(defined(USB_DEBUG) && USB_DEBUG == 1)
     kernel_launch_user_image("/bin/hello.elf");
 #endif
     __asm__ volatile("sti");
@@ -194,6 +220,7 @@ void kernel_main(void) {
         acpi_poll();
         scheduler_tick();
         usb_poll();
+        console_poll();
         if (scheduler_reschedule_pending()) scheduler_yield();
     }
 }

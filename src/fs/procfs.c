@@ -2,6 +2,8 @@
 #include <npk/memory.h>
 #include <npk/process.h>
 #include <npk/procfs.h>
+#include <npk/r8169.h>
+#include <npk/netstack.h>
 #include <npk/string.h>
 #include <npk/timer.h>
 
@@ -43,6 +45,15 @@ ssize_t procfs_snapshot(const char *path, char *buffer, size_t capacity) {
                   append_text(buffer, capacity, &length, " kB\n");
         return ok ? (ssize_t)length : -28;
     }
+    if (path_eq(path, "/proc/netinfo")) {
+        ssize_t rtl_length = r8169_status_snapshot(buffer, capacity);
+        if (rtl_length < 0) return rtl_length;
+        if ((size_t)rtl_length > capacity) return -28;
+        ssize_t network_length = netstack_status_snapshot(buffer + rtl_length,
+                                                          capacity - (size_t)rtl_length);
+        if (network_length < 0) return network_length;
+        return rtl_length + network_length;
+    }
     if (path_eq(path, "/proc/mounts")) {
         return append_text(buffer, capacity, &length, "proc /proc proc ro 0 0\ninitramfs / cpio ro 0 0\n") ? (ssize_t)length : -28;
     }
@@ -53,6 +64,6 @@ ssize_t procfs_snapshot(const char *path, char *buffer, size_t capacity) {
                   append_text(buffer, capacity, &length, "\nThreads:\t1\n");
         return ok ? (ssize_t)length : -28;
     }
-    if (path_eq(path, "/proc") || path_eq(path, "/proc/")) return append_text(buffer, capacity, &length, "self\nmeminfo\nuptime\nmounts\n") ? (ssize_t)length : -28;
+    if (path_eq(path, "/proc") || path_eq(path, "/proc/")) return append_text(buffer, capacity, &length, "self\nmeminfo\nuptime\nmounts\nnetinfo\n") ? (ssize_t)length : -28;
     return -2;
 }

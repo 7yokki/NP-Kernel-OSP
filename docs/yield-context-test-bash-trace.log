@@ -1,0 +1,365 @@
+clang --target=x86_64-unknown-none-elf -std=c17 -O2 -g3 -ffreestanding -fno-stack-protector -fno-stack-check -fno-pie -fno-plt -mno-red-zone -mcmodel=kernel -mno-sse -mno-sse2 -mno-mmx -mno-80387 -Wall -Wextra -Werror -Iinclude -Iinclude/npk/lwip -Ithird_party/lwip/src/include -DNPK_ENABLE_USER_DEMO=0 -DNPK_ENABLE_USER_SHELL=1 -DNPK_NET_BOOT_SELFTEST=0 -MMD -MP -c src/proc/process.c -o build/src/proc/process.o
+ld.lld -m elf_x86_64 -nostdlib -z max-page-size=0x1000 --gc-sections -T linker.ld build/boot/limine_requests.o build/src/smp.o build/src/fs/procfs.o build/src/fs/vfs.o build/src/arch/idt.o build/src/arch/gdt.o build/src/arch/irq.o build/src/arch/timer.o build/src/panic.o build/src/console.o build/src/proc/process.o build/src/device/device_manager.o build/src/device/device_config.o build/src/kernel.o build/src/syscall/syscall.o build/src/log.o build/src/net/netdev.o build/src/net/lwip_port.o build/src/net/netstack.o build/src/acpi.o build/src/exec/elf.o build/src/memory/heap.o build/src/memory/vm.o build/src/memory/vmm.o build/src/memory/pmm.o build/src/string.o build/src/drivers/ahci.o build/src/drivers/usb_generic_keyboard.o build/src/drivers/ata.o build/src/drivers/xhci.o build/src/drivers/mouse.o build/src/drivers/block.o build/src/drivers/pci.o build/src/drivers/e1000.o build/src/drivers/usb.o build/src/drivers/vga.o build/src/drivers/keyboard.o build/src/drivers/font.o build/src/drivers/gop.o build/src/drivers/r8169.o build/third_party/lwip/src/core/def.o build/third_party/lwip/src/core/dns.o build/third_party/lwip/src/core/inet_chksum.o build/third_party/lwip/src/core/init.o build/third_party/lwip/src/core/ip.o build/third_party/lwip/src/core/mem.o build/third_party/lwip/src/core/memp.o build/third_party/lwip/src/core/netif.o build/third_party/lwip/src/core/pbuf.o build/third_party/lwip/src/core/raw.o build/third_party/lwip/src/core/stats.o build/third_party/lwip/src/core/sys.o build/third_party/lwip/src/core/tcp.o build/third_party/lwip/src/core/tcp_in.o build/third_party/lwip/src/core/tcp_out.o build/third_party/lwip/src/core/timeouts.o build/third_party/lwip/src/core/udp.o build/third_party/lwip/src/core/ipv4/dhcp.o build/third_party/lwip/src/core/ipv4/etharp.o build/third_party/lwip/src/core/ipv4/icmp.o build/third_party/lwip/src/core/ipv4/ip4.o build/third_party/lwip/src/core/ipv4/ip4_addr.o build/third_party/lwip/src/core/ipv4/ip4_frag.o build/third_party/lwip/src/netif/ethernet.o build/arch/x86_64/entry.o -o build/npkernel.elf
+/usr/bin/llvm-objcopy-18 --only-keep-debug build/npkernel.elf build/npkernel.debug
+cp build/npkernel.elf build/iso_root/boot/npkernel.elf
+cp build/initramfs.cpio build/iso_root/boot/initramfs.cpio
+cp build/limine.conf build/iso_root/boot/limine/limine.conf
+cp build/limine/limine-bios.sys build/iso_root/boot/limine/
+cp build/limine/limine-bios-cd.bin build/iso_root/boot/limine/
+cp build/limine/limine-uefi-cd.bin build/iso_root/boot/limine/
+cp build/limine/BOOTX64.EFI build/iso_root/EFI/BOOT/
+xorriso -as mkisofs -b boot/limine/limine-bios-cd.bin \
+	-no-emul-boot -boot-load-size 4 -boot-info-table \
+	--efi-boot boot/limine/limine-uefi-cd.bin -efi-boot-part \
+	--efi-boot-image --protective-msdos-label build/iso_root -o build/npkernel.iso
+xorriso 1.5.6 : RockRidge filesystem manipulator, libburnia project.
+
+Drive current: -outdev 'stdio:build/npkernel.iso'
+Media current: stdio file, overwriteable
+Media status : is blank
+Media summary: 0 sessions, 0 data blocks, 0 data, 36.9g free
+Added to ISO image: directory '/'='/home/ubuntu/npkernel/build/iso_root'
+xorriso : UPDATE :      11 files added in 1 seconds
+xorriso : UPDATE :      11 files added in 1 seconds
+ISO image produced: 2468 sectors
+Written to medium : 2468 sectors at LBA 0
+Writing to 'stdio:build/npkernel.iso' completed successfully.
+
+build/limine/limine bios-install build/npkernel.iso
+Physical block size of 512 bytes.
+Installing to GPT. Logical block size of 512 bytes.
+Secondary header at LBA 0x268f.
+Secondary header valid.
+Detected ISOHYBRID with a GUID partition table (GPT).
+Converting to MBR for improved compatibility...
+Conversion successful.
+No active partition found, some systems may not boot.
+Setting partition 1 as active to work around the issue...
+Installing to MBR.
+Stage 2 to be located at 0x200 and 0x2800.
+Reminder: Remember to copy the limine-bios.sys file in either
+          the root, /boot, /limine, or /boot/limine directories of
+          one of the partitions on the device, or boot will fail!
+Limine BIOS stages installed successfully!
+python3 tests/qemu_bash_smoke.py build/npkernel.iso
+NFO] devmgr: PCI class/subclass/prog-if
+       value=0x0000000000060100
+[INFO] devmgr: no registered driver matches device yet
+[INFO] devmgr: device instance
+       value=0x0000000000000003
+[INFO] devmgr: PCI function discovered
+[INFO] devmgr: PCI BDF
+       value=0x0000000000000101
+[INFO] devmgr: PCI VID:DID
+       value=0x0000000080867010
+[INFO] devmgr: PCI class/subclass/prog-if
+       value=0x0000000000010180
+[INFO] devmgr: no registered driver matches device yet
+[INFO] devmgr: device instance
+       value=0x0000000000000004
+[INFO] devmgr: PCI function discovered
+[INFO] devmgr: PCI BDF
+       value=0x0000000000000103
+[INFO] devmgr: PCI VID:DID
+       value=0x0000000080867113
+[INFO] devmgr: PCI class/subclass/prog-if
+       value=0x0000000000068000
+[INFO] devmgr: no registered driver matches device yet
+[INFO] devmgr: device instance
+       value=0x0000000000000005
+[INFO] devmgr: PCI function discovered
+[INFO] devmgr: PCI BDF
+       value=0x0000000000000200
+[INFO] devmgr: PCI VID:DID
+       value=0x0000000012341111
+[INFO] devmgr: PCI class/subclass/prog-if
+       value=0x0000000000030000
+[INFO] devmgr: no registered driver matches device yet
+[INFO] devmgr: device instance
+       value=0x0000000000000006
+[INFO] devmgr: PCI function discovered
+[INFO] devmgr: PCI BDF
+       value=0x0000000000000300
+[INFO] devmgr: PCI VID:DID
+       value=0x000000008086100e
+[INFO] devmgr: PCI class/subclass/prog-if
+       value=0x0000000000020000
+[INFO] devmgr: no registered driver matches device yet
+[INFO] devmgr: device instance
+       value=0x0000000000000007
+[INFO] devmgr: PCI function discovered
+[INFO] devmgr: PCI BDF
+       value=0x0000000000000400
+[INFO] devmgr: PCI VID:DID
+       value=0x000000001b36000d
+[INFO] devmgr: PCI class/subclass/prog-if
+       value=0x00000000000c0330
+[INFO] devmgr: no registered driver matches device yet
+[INFO] pci: enumerated devices
+       value=0x0000000000000007
+[INFO] irq: ACPI SCI vector
+       value=0x0000000000000029
+[INFO] smp: Limine CPUs discovered
+       value=0x0000000000000002
+[INFO] smp: BSP/AP bring-up requested
+       value=0x0000000000000001
+[INFO] smp: CPUs online
+       value=0x0000000000000002
+[INFO] pmm: free pages
+       value=0x000000000001e61d
+[INFO] pmm: tracked pages
+       value=0x000000000001f569
+[INFO] vmm: active pml4
+       value=0x000000001ff70000
+[INFO] vmm: user address limit
+       value=0x0000800000000000
+[INFO] heap: initial heap bytes
+       value=0x0000000000001000
+[INFO] keyboard: PS/2 set-1; Turkish Q layout enabled
+[INFO] ata: primary sectors
+       value=0x0000000000010000
+[INFO] block: primary block device selected
+[INFO] block: ATA PIO
+[INFO] block: primary sector count
+       value=0x0000000000010000
+[INFO] ahci: driver registered
+[INFO] devmgr: no registered driver matches device yet
+[INFO] devmgr: no registered driver matches device yet
+[INFO] devmgr: no registered driver matches device yet
+[INFO] devmgr: no registered driver matches device yet
+[INFO] devmgr: no registered driver matches device yet
+[INFO] devmgr: no registered driver matches device yet
+[INFO] devmgr: no registered driver matches device yet
+[INFO] r8169: whitelisted devices identified
+       value=0x0000000000000000
+[INFO] e1000: driver registered
+[INFO] devmgr: no registered driver matches device yet
+[INFO] devmgr: no registered driver matches device yet
+[INFO] devmgr: no registered driver matches device yet
+[INFO] devmgr: no registered driver matches device yet
+[INFO] devmgr: no registered driver matches device yet
+[INFO] e1000: matched device; probing
+[INFO] e1000: registered QEMU 82540EM PCI BDF
+       value=0x0000000000000300
+[INFO] e1000: MAC=52:54:00:12:34:56
+[INFO] e1000: BAR0 physical base
+       value=0x00000000feb80000
+[INFO] e1000: bound to device
+[INFO] devmgr: bound device instance
+       value=0x0000000000000006
+[INFO] devmgr: no registered driver matches device yet
+[INFO] proc: kernel pid
+       value=0x0000000000000001
+[INFO] proc: kernel tid
+       value=0x0000000000000001
+[INFO] sched: BSP idle thread tid
+       value=0x0000000000000002
+[INFO] vfs: persistent NPKFS formatted on blank disk
+       value=0x0000000000000020
+[INFO] vfs: initramfs files
+       value=0x0000000000000007
+[INFO] devmgr: device catalog loaded through VFS /ddc.json
+[INFO] usb: USB HID and xHCI drivers initializing
+[INFO] usb_hid_keyboard: driver registered
+[INFO] devmgr: no registered driver matches device yet
+[INFO] devmgr: no registered driver matches device yet
+[INFO] devmgr: no registered driver matches device yet
+[INFO] devmgr: no registered driver matches device yet
+[INFO] devmgr: no registered driver matches device yet
+[INFO] devmgr: no registered driver matches device yet
+[INFO] xhci: driver registered
+[INFO] devmgr: no registered driver matches device yet
+[INFO] devmgr: no registered driver matches device yet
+[INFO] devmgr: no registered driver matches device yet
+[INFO] devmgr: no registered driver matches device yet
+[INFO] devmgr: no registered driver matches device yet
+[INFO] xhci: matched device; probing
+[INFO] xhci: controller BAR0 base
+       value=0x00000000febb0000
+[INFO] xhci: controller BAR0 size
+       value=0x0000000000004000
+[INFO] xhci: xHCI 64-bit DMA capability
+       value=0x0000000000000001
+[INFO] xhci: xHCI interface version
+       value=0x0000000000000100
+[INFO] xhci: xHCI root ports
+       value=0x0000000000000008
+[INFO] xhci: xHCI enabled slots
+       value=0x0000000000000010
+[INFO] xhci: xHCI context size
+       value=0x0000000000000020
+[INFO] xhci: supported protocol major version
+       value=0x0000000000000002
+[INFO] xhci: supported protocol first port/count
+       value=0x0000000000000504
+[INFO] xhci: supported protocol major version
+       value=0x0000000000000003
+[INFO] xhci: supported protocol first port/count
+       value=0x0000000000000104
+[INFO] xhci: controller running with polling event ring
+[INFO] xhci: connected root port
+       value=0x0000000000000005
+[INFO] xhci: root port reset complete
+       value=0x0000000000000005
+[INFO] xhci: Enable Slot returned id
+       value=0x0000000000000001
+[INFO] xhci: USB device addressed in slot
+       value=0x0000000000000001
+[INFO] usb: USB standard device descriptor received
+[INFO] usb: root port
+       value=0x0000000000000005
+[INFO] usb: xHCI slot
+       value=0x0000000000000001
+[INFO] usb: port speed code
+       value=0x0000000000000003
+[INFO] usb: USB VID:PID
+       value=0x0000000006270001
+[INFO] usb: USB BCD version
+       value=0x0000000000000200
+[INFO] usb: device BCD version
+       value=0x0000000000000000
+[INFO] usb: device class/subclass/protocol
+       value=0x0000000000000000
+[INFO] usb: EP0 maximum packet size
+       value=0x0000000000000040
+[INFO] usb: manufacturer/product/serial string indexes
+       value=0x000000000001040b
+[INFO] usb: configuration count
+       value=0x0000000000000001
+[INFO] devmgr: device instance
+       value=0x0000000000000008
+[INFO] devmgr: USB device discovered
+[INFO] devmgr: USB port path
+       value=0x0000000500000001
+[INFO] devmgr: USB VID:PID
+       value=0x0000000006270001
+[INFO] devmgr: USB class/subclass/protocol
+       value=0x0000000000000000
+[INFO] devmgr: USB interface number
+       value=0x00000000000000ff
+[INFO] devmgr: USB category
+[INFO] devmgr: usb_device
+[INFO] devmgr: resolved USB name
+[INFO] devmgr: USB device
+[INFO] devmgr: no registered driver matches device yet
+[INFO] usb: USB configuration descriptor received
+[INFO] usb: configuration descriptor bytes
+       value=0x0000000000000022
+[INFO] usb: declared interface count
+       value=0x0000000000000001
+[INFO] xhci: configured USB interrupt-IN endpoint DCI
+       value=0x0000000000000003
+[INFO] xhci: USB interrupt-IN endpoint max packet
+       value=0x0000000000000008
+[INFO] xhci: USB interrupt-IN endpoint interval field
+       value=0x0000000000000006
+[INFO] usb: boot keyboard endpoint configured and device selected
+[INFO] devmgr: device instance
+       value=0x0000000000000009
+[INFO] devmgr: USB interface discovered
+[INFO] devmgr: USB port path
+       value=0x0000000500000001
+[INFO] devmgr: USB VID:PID
+       value=0x0000000006270001
+[INFO] devmgr: USB class/subclass/protocol
+       value=0x0000000000030101
+[INFO] devmgr: USB interface number
+       value=0x0000000000000000
+[INFO] devmgr: USB category
+[INFO] devmgr: keyboard
+[INFO] devmgr: resolved USB name
+[INFO] devmgr: QEMU USB Keyboard
+[INFO] devmgr: configured USB driver
+[INFO] devmgr: usb_hid_keyboard
+[INFO] usb_hid_keyboard: matched device; probing
+[INFO] usb_generic_keyboard: boot-protocol input enabled; polling HID reports
+[INFO] usb_hid_keyboard: bound to device
+[INFO] devmgr: bound device instance
+       value=0x0000000000000009
+[INFO] usb: USB interface class/subclass/protocol
+       value=0x0000000000030101
+[INFO] usb: USB interface number
+       value=0x0000000000000000
+[INFO] usb: configuration interfaces registered
+       value=0x0000000000000001
+[INFO] xhci: bound to device
+[INFO] devmgr: bound device instance
+       value=0x0000000000000007
+[INFO] devmgr: no registered driver matches device yet
+[INFO] usb: USB HID keyboard and xHCI drivers registered
+[INFO] syscall: Linux x86_64 ABI table entries
+       value=0x0000000000000038
+[INFO] syscall: safe pointers, metadata, mmap/mprotect/munmap, ioctl/readlink, signals, brk, proc, timer, execve and NPK IPC registered
+[INFO] demo: kernel.c is in control; custom boot flow is active
+[INFO] demo: Türkçe klavye: ş ğ ü ö ç İ Ş Ğ Ü Ö Ç
+[INFO] demo: one page allocated
+       value=0x0000000001044000
+[INFO] demo: allocator page returned successfully
+[INFO] heap: kmalloc/kcalloc/kfree integrity check passed
+[INFO] block: read sector 0 result
+       value=0x0000000000000000
+[INFO] vm: temporary address-space root
+       value=0x0000000001044000
+[INFO] vm: anonymous mmap result
+       value=0x0000000000000000
+[INFO] vm: anonymous mmap ownership
+       value=0x0000000000000001
+[INFO] vm: anonymous munmap result
+       value=0x0000000000000000
+[INFO] elf: secure PT_LOAD pages
+       value=0x0000000000000001
+[INFO] elf: entry point
+       value=0x0000000000400000
+[INFO] elf: hello.elf validated, loaded, and rolled back
+       value=0x0000000000000001
+[INFO] proc: meminfo read bytes
+       value=0x0000000000000027
+[INFO] demo: ring0 kernel descriptors and ring3 user descriptors are installed
+[WARN] demo: full Linux userspace compatibility is intentionally staged; unsupported syscalls return -ENOSYS
+[INFO] vfs: initramfs README.txt bytes
+       value=0x000000000000005f
+[INFO] vfs: root getdents64 bytes
+       value=0x00000000000000d0
+[INFO] vfs: root fstat result
+       value=0x0000000000000000
+[INFO] net: link up
+[INFO] e1000: first transmitted frame bytes
+       value=0x000000000000015e
+[INFO] net: registered Ethernet interface
+       value=0x0000000000000000
+[INFO] net: lwIP initialized; DHCP is active
+       value=0x0000000000000001
+[INFO] net: network worker scheduled
+       value=0x0000000000000001
+[INFO] boot: NPKernel initialization complete; interrupts enabled
+[INFO] elf: secure PT_LOAD pages
+       value=0x0000000000000009
+[INFO] elf: entry point
+       value=0x0000000000400000
+[INFO] proc: created user pid
+       value=0x0000000000000002
+[INFO] user: launching ring3 pid
+       value=0x0000000000000002
+[INFO] sched: user-mode timer preemption
+       value=0x0000000000000004
+[INFO] sched: user timer selected kernel thread
+       value=0x0000000000000003
+[INFO] net: network worker bootstrap entry
+       value=0x0000000000000001
+[INFO] net: network worker entered scheduler
+[INFO] net: worker stage cycle begin
+       value=0x0000000000000001
+[INFO] e1000: first received frame bytes
+       value=0x000000000000024e
+[INFO] net: first lwIP RX input begin bytes
+       value=0x000000000000024e
+[INFO] net: first lwIP RX input returned
+[INFO] net: worker stage netdev poll returned
+       value=0x0000000000000001
+[INFO] net: worker stage lwIP poll returned
+       value=0x0000000000000001
+[INFO] net: worker stage before timer sleep
+       value=0x0000000000000001
+
+prompt underscore did not blink between idle screenshots
+make: *** [Makefile:220: test-bash-qemu] Error 1

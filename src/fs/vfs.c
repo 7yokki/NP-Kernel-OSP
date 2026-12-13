@@ -6,6 +6,7 @@
 #include <npk/keyboard.h>
 #include <npk/procfs.h>
 #include <npk/string.h>
+#include <npk/socket.h>
 #include <npk/vfs.h>
 
 #define MAX_INITRD_FILES 64U
@@ -36,6 +37,8 @@
 #define PERSIST_TXN_PREPARE 1U
 #define PERSIST_TXN_CLEAR 0U
 #define PERSIST_CRC24_MASK 0x00ffffffU
+#define PERSIST_DATA_CRC_MARKER 0x80U
+#define PERSIST_DATA_CRC_MASK 0x007fffffU
 #define PERSIST_MAX_SECTOR 0xffffffffU
 
 typedef struct pipe_object {
@@ -113,12 +116,16 @@ typedef struct {
     bool is_pipe;
     bool is_epoll;
     bool is_shm;
+    bool is_socket;
+    bool socket_nonblock;
     bool initrd_directory;
     bool persistent;
+    bool persistent_append;
     bool persistent_directory;
     persistent_inode_disk_t *persistent_inode;
     uint8_t *persistent_data;
     pipe_object_t *pipe;
+    int socket_slot;
     epoll_object_t *epoll;
     shm_object_t *shm;
     char name_storage[VFS_NAME_CAPACITY];
@@ -141,7 +148,10 @@ static persistent_inode_disk_t persistent_inodes[PERSIST_MAX_FILES] __attribute_
 static persistent_inode_disk_t persistent_backup_inodes[PERSIST_MAX_FILES] __attribute__((aligned(2)));
 static bool persistent_ready;
 static bool persistent_active_slot;
+static bool persistent_readonly;
 static uint8_t persistent_zero_data[PERSIST_FILE_BYTES] __attribute__((aligned(2)));
+static uint8_t *persistent_cache[PERSIST_MAX_FILES];
+static volatile uint32_t persistent_fs_lock;
 
 static bool add_overflow(size_t a, size_t b) { return b > SIZE_MAX - a; }
 static bool align4_checked(size_t value, size_t *result) {
@@ -159,6 +169,64 @@ static int allocate_descriptor(void) {
         return (int)i;
     }
     return -24;
+}
+
+int vfs_socket_create(int type, int protocol, bool nonblock) {
+    int slot = npk_socket_create(type, protocol, nonblock);
+    if (slot < 0) return slot;
+    int fd = allocate_descriptor();
+    if (fd < 0) { (void)npk_socket_close(slot); return fd; }
+    descriptor_t *descriptor = &files[fd];
+    descriptor->is_socket = true;
+    descriptor->socket_nonblock = nonblock;
+    descriptor->socket_slot = slot;
+    descriptor->readable = true;
+    descriptor->writable = true;
+    descriptor->file.name = "socket";
+    return fd;
+}
+
+static descriptor_t *socket_descriptor(int fd) {
+    if (fd < (int)OPEN_DESCRIPTOR_BASE ||
+        (unsigned)fd >= OPEN_DESCRIPTOR_BASE + MAX_OPEN_DESCRIPTORS ||
+        !files[fd].used || !files[fd].is_socket) return NULL;
+    return &files[fd];
+}
+
+int vfs_socket_connect(int fd, uint32_t address_be, uint16_t port_be) {
+    descriptor_t *descriptor = socket_descriptor(fd);
+    return descriptor ? npk_socket_connect(descriptor->socket_slot, address_be, port_be) : -9;
+}
+
+ssize_t vfs_socket_sendto(int fd, const void *buffer, size_t length,
+                          bool has_destination, uint32_t address_be, uint16_t port_be) {
+    descriptor_t *descriptor = socket_descriptor(fd);
+    return descriptor ? npk_socket_send(descriptor->socket_slot, buffer, length,
+                                        has_destination, address_be, port_be) : -9;
+}
+
+ssize_t vfs_socket_recvfrom(int fd, void *buffer, size_t length, bool nonblock,
+                            uint32_t *address_be, uint16_t *port_be) {
+    descriptor_t *descriptor = socket_descriptor(fd);
+    return descriptor ? npk_socket_receive(descriptor->socket_slot, buffer, length,
+                                           nonblock || descriptor->socket_nonblock,
+                                           address_be, port_be) : -9;
+}
+
+int vfs_socket_set_nonblock(int fd, bool nonblock) {
+    descriptor_t *descriptor = socket_descriptor(fd);
+    if (!descriptor) return -9;
+    descriptor->socket_nonblock = nonblock;
+    return 0;
+}
+
+bool vfs_socket_nonblock(int fd) {
+    descriptor_t *descriptor = socket_descriptor(fd);
+    return descriptor && descriptor->socket_nonblock;
+}
+
+bool vfs_is_socket(int fd) {
+    return socket_descriptor(fd) != NULL;
 }
 
 static bool copy_name(char *destination, size_t capacity, const char *source) {
@@ -239,10 +307,34 @@ static uint32_t persistent_txn_checksum(const persistent_txn_t *txn) {
     return persistent_checksum_bytes(&copy, sizeof(copy));
 }
 
+static uint32_t persistent_data_checksum24(const uint8_t *data) {
+    return persistent_checksum_bytes(data, PERSIST_FILE_BYTES) & PERSIST_DATA_CRC_MASK;
+}
+
+static bool persistent_flush_write(uint64_t lba, uint32_t count, const void *buffer) {
+    return block_write_sectors(lba, count, buffer) == 0 && block_flush() == 0;
+}
+
+static bool persistent_bytes_zero(const void *data, size_t length) {
+    const uint8_t *bytes = (const uint8_t *)data;
+    for (size_t i = 0; i < length; ++i) if (bytes[i] != 0) return false;
+    return true;
+}
+
+static void persistent_lock(void) {
+    while (__atomic_test_and_set(&persistent_fs_lock, __ATOMIC_ACQUIRE))
+        __asm__ volatile("pause");
+}
+
+static void persistent_unlock(void) {
+    __atomic_clear(&persistent_fs_lock, __ATOMIC_RELEASE);
+}
+
 static int persistent_write_metadata(void) {
     if (!persistent_ready) return -19;
+    if (persistent_readonly) return -30;
     if (persistent_super.next_sector < PERSIST_DATA_START) return -5;
-    const ata_device_info_t *device = ata_primary_info();
+    const npk_block_info_t *device = block_primary_info();
     if (!device || persistent_super.next_sector > device->sectors) return -5;
 
     persistent_superblock_t next_super = persistent_super;
@@ -262,24 +354,29 @@ static int persistent_write_metadata(void) {
     txn.target_generation = next_super.generation;
     txn.inode_checksum = next_super.inode_checksum;
     txn.checksum = persistent_txn_checksum(&txn);
-    if (ata_write_sectors(PERSIST_TXN_SECTOR, 1, &txn) != 0) return -5;
+    if (!persistent_flush_write(PERSIST_TXN_SECTOR, 1, &txn)) goto io_failure;
 
-    if (ata_write_sectors(PERSIST_INODE_BACKUP, PERSIST_INODE_SECTORS, persistent_inodes) != 0)
-        return -5;
-    if (ata_write_sectors(PERSIST_SUPER_BACKUP, 1, &next_super) != 0) return -5;
-    if (ata_write_sectors(PERSIST_INODE_PRIMARY, PERSIST_INODE_SECTORS, persistent_inodes) != 0)
-        return -5;
-    if (ata_write_sectors(PERSIST_SUPER_PRIMARY, 1, &next_super) != 0) return -5;
+    if (block_write_sectors(PERSIST_INODE_BACKUP, PERSIST_INODE_SECTORS, persistent_inodes) != 0 ||
+        block_write_sectors(PERSIST_SUPER_BACKUP, 1, &next_super) != 0 || block_flush() != 0)
+        goto io_failure;
+    if (block_write_sectors(PERSIST_INODE_PRIMARY, PERSIST_INODE_SECTORS, persistent_inodes) != 0 ||
+        block_write_sectors(PERSIST_SUPER_PRIMARY, 1, &next_super) != 0 || block_flush() != 0)
+        goto io_failure;
 
     persistent_txn_t clear = {0};
     clear.magic = PERSIST_TXN_MAGIC;
     clear.version = PERSIST_VERSION;
     clear.state = PERSIST_TXN_CLEAR;
     clear.checksum = persistent_txn_checksum(&clear);
-    if (ata_write_sectors(PERSIST_TXN_SECTOR, 1, &clear) != 0) return -5;
+    if (!persistent_flush_write(PERSIST_TXN_SECTOR, 1, &clear)) goto io_failure;
     persistent_super = next_super;
     persistent_active_slot = false;
     return 0;
+
+io_failure:
+    persistent_readonly = true;
+    log_message(LOG_ERROR, "vfs", "NPKFS metadata write failed; persistent volume is now read-only");
+    return -5;
 }
 
 static bool persistent_inode_valid(const persistent_inode_disk_t *inode,
@@ -316,7 +413,7 @@ static bool persistent_txn_valid(const persistent_txn_t *txn) {
            txn->checksum == persistent_txn_checksum(txn);
 }
 
-static void persistent_format(void) {
+static int persistent_format(void) {
     memset(&persistent_super, 0, sizeof(persistent_super));
     memset(persistent_inodes, 0, sizeof(persistent_inodes));
     memset(persistent_backup_inodes, 0, sizeof(persistent_backup_inodes));
@@ -326,16 +423,20 @@ static void persistent_format(void) {
     persistent_super.next_sector = PERSIST_DATA_START;
     persistent_super.generation = 0;
     persistent_ready = true;
+    persistent_readonly = false;
     persistent_active_slot = false;
-    (void)persistent_write_metadata();
+    int result = persistent_write_metadata();
+    if (result != 0) persistent_ready = false;
+    return result;
 }
 
 static void persistent_init(void) {
     persistent_ready = false;
     persistent_active_slot = false;
-    const ata_device_info_t *device = ata_primary_info();
+    persistent_readonly = false;
+    const npk_block_info_t *device = block_primary_info();
     if (!device || !device->present || !device->writable || device->sectors < PERSIST_DATA_START + PERSIST_DATA_SECTORS) {
-        log_message(LOG_WARN, "vfs", "persistent NPKFS unavailable; ATA disk is absent or too small");
+        log_message(LOG_WARN, "vfs", "persistent NPKFS unavailable; no supported writable block disk is present");
         return;
     }
 
@@ -345,17 +446,29 @@ static void persistent_init(void) {
     memset(&primary_super, 0, sizeof(primary_super));
     memset(&backup_super, 0, sizeof(backup_super));
     memset(&txn, 0, sizeof(txn));
-    bool primary_read = ata_read_sectors(PERSIST_SUPER_PRIMARY, 1, &primary_super) == 0 &&
-                        ata_read_sectors(PERSIST_INODE_PRIMARY, PERSIST_INODE_SECTORS, persistent_inodes) == 0;
-    bool backup_read = ata_read_sectors(PERSIST_SUPER_BACKUP, 1, &backup_super) == 0 &&
-                       ata_read_sectors(PERSIST_INODE_BACKUP, PERSIST_INODE_SECTORS, persistent_backup_inodes) == 0;
-    bool txn_read = ata_read_sectors(PERSIST_TXN_SECTOR, 1, &txn) == 0;
+    bool primary_read = block_read_sectors(PERSIST_SUPER_PRIMARY, 1, &primary_super) == 0 &&
+                        block_read_sectors(PERSIST_INODE_PRIMARY, PERSIST_INODE_SECTORS, persistent_inodes) == 0;
+    bool backup_read = block_read_sectors(PERSIST_SUPER_BACKUP, 1, &backup_super) == 0 &&
+                       block_read_sectors(PERSIST_INODE_BACKUP, PERSIST_INODE_SECTORS, persistent_backup_inodes) == 0;
+    bool txn_read = block_read_sectors(PERSIST_TXN_SECTOR, 1, &txn) == 0;
     bool primary_valid = primary_read && persistent_super_slot_valid(&primary_super, persistent_inodes, device->sectors);
     bool backup_valid = backup_read && persistent_super_slot_valid(&backup_super, persistent_backup_inodes, device->sectors);
 
     if (!primary_valid && !backup_valid) {
-        persistent_format();
-        LOG_INFOF("vfs", "persistent NPKFS formatted after invalid metadata", PERSIST_DATA_START);
+        bool blank = primary_read && backup_read && txn_read &&
+                     persistent_bytes_zero(&primary_super, sizeof(primary_super)) &&
+                     persistent_bytes_zero(persistent_inodes, sizeof(persistent_inodes)) &&
+                     persistent_bytes_zero(&backup_super, sizeof(backup_super)) &&
+                     persistent_bytes_zero(persistent_backup_inodes, sizeof(persistent_backup_inodes)) &&
+                     persistent_bytes_zero(&txn, sizeof(txn));
+        if (!blank) {
+            log_message(LOG_ERROR, "vfs", "NPKFS metadata is corrupt or unsupported; refusing destructive auto-format");
+            return;
+        }
+        if (persistent_format() == 0)
+            LOG_INFOF("vfs", "persistent NPKFS formatted on blank disk", PERSIST_DATA_START);
+        else
+            log_message(LOG_ERROR, "vfs", "NPKFS format failed; persistence is unavailable");
         return;
     }
     if (backup_valid && (!primary_valid || backup_super.generation > primary_super.generation)) {
@@ -376,7 +489,8 @@ static void persistent_init(void) {
         clear.version = PERSIST_VERSION;
         clear.state = PERSIST_TXN_CLEAR;
         clear.checksum = persistent_txn_checksum(&clear);
-        (void)ata_write_sectors(PERSIST_TXN_SECTOR, 1, &clear);
+        if (!persistent_flush_write(PERSIST_TXN_SECTOR, 1, &clear))
+            log_message(LOG_WARN, "vfs", "NPKFS transaction marker could not be cleared; metadata remains recoverable");
         LOG_INFOF("vfs", "persistent NPKFS recovered transaction", persistent_super.generation);
     }
     LOG_INFOF("vfs", "persistent NPKFS files", persistent_super.inode_count);
@@ -401,9 +515,9 @@ static persistent_inode_disk_t *persistent_find(const char *name) {
 }
 
 static persistent_inode_disk_t *persistent_create(const char *name) {
-    if (!persistent_ready || !name || strlen(name) >= PERSIST_NAME_CAPACITY ||
+    if (!persistent_ready || persistent_readonly || !name || strlen(name) >= PERSIST_NAME_CAPACITY ||
         persistent_super.inode_count >= PERSIST_MAX_FILES) return NULL;
-    const ata_device_info_t *device = ata_primary_info();
+    const npk_block_info_t *device = block_primary_info();
     if (!device || persistent_super.next_sector > device->sectors ||
         PERSIST_DATA_SECTORS > device->sectors - persistent_super.next_sector) return NULL;
     persistent_inode_disk_t *inode = NULL;
@@ -420,10 +534,12 @@ static persistent_inode_disk_t *persistent_create(const char *name) {
     persistent_super.next_sector += PERSIST_DATA_SECTORS;
     ++persistent_super.inode_count;
     memset(persistent_zero_data, 0, sizeof(persistent_zero_data));
-    if (ata_write_sectors(inode->start_sector, PERSIST_DATA_SECTORS, persistent_zero_data) != 0 || persistent_write_metadata() != 0) {
+    if (block_write_sectors(inode->start_sector, PERSIST_DATA_SECTORS, persistent_zero_data) != 0 ||
+        block_flush() != 0 || persistent_write_metadata() != 0) {
         memset(inode, 0, sizeof(*inode));
         --persistent_super.inode_count;
         persistent_super.next_sector -= PERSIST_DATA_SECTORS;
+        persistent_readonly = true;
         (void)persistent_write_metadata();
         return NULL;
     }
@@ -434,14 +550,160 @@ static int persistent_sync_descriptor(descriptor_t *descriptor) {
     if (!descriptor || !descriptor->persistent || !descriptor->persistent_inode || !descriptor->persistent_data)
         return -9;
     persistent_inode_disk_t *inode = descriptor->persistent_inode;
+    if (persistent_readonly) return -30;
+    uint32_t old_size = inode->size;
+    uint8_t old_reserved[sizeof(inode->reserved)];
+    memcpy(old_reserved, inode->reserved, sizeof(old_reserved));
     inode->size = (uint32_t)descriptor->file.size;
-    if (ata_write_sectors(inode->start_sector, PERSIST_DATA_SECTORS, descriptor->persistent_data) != 0)
+    uint32_t checksum = persistent_data_checksum24(descriptor->persistent_data);
+    inode->reserved[0] = PERSIST_DATA_CRC_MARKER | (uint8_t)(checksum >> 16);
+    inode->reserved[1] = (uint8_t)(checksum >> 8);
+    inode->reserved[2] = (uint8_t)checksum;
+    if (block_write_sectors(inode->start_sector, PERSIST_DATA_SECTORS, descriptor->persistent_data) != 0 ||
+        block_flush() != 0) {
+        inode->size = old_size;
+        memcpy(inode->reserved, old_reserved, sizeof(old_reserved));
+        persistent_readonly = true;
         return -5;
-    return persistent_write_metadata();
+    }
+    int result = persistent_write_metadata();
+    if (result != 0) {
+        inode->size = old_size;
+        memcpy(inode->reserved, old_reserved, sizeof(old_reserved));
+        return result;
+    }
+    return 0;
+}
+
+static uint8_t *persistent_get_data(persistent_inode_disk_t *inode) {
+    if (!inode || inode < persistent_inodes || inode >= persistent_inodes + PERSIST_MAX_FILES)
+        return NULL;
+    size_t index = (size_t)(inode - persistent_inodes);
+    if (persistent_cache[index]) return persistent_cache[index];
+    uint8_t *data = (uint8_t *)kmalloc(PERSIST_FILE_BYTES);
+    if (!data) return NULL;
+    if (block_read_sectors(inode->start_sector, PERSIST_DATA_SECTORS, data) != 0) {
+        kfree(data);
+        return NULL;
+    }
+    if ((inode->reserved[0] & PERSIST_DATA_CRC_MARKER) != 0) {
+        uint32_t expected = ((uint32_t)(inode->reserved[0] & 0x7fU) << 16) |
+                            ((uint32_t)inode->reserved[1] << 8) | inode->reserved[2];
+        if (persistent_data_checksum24(data) != expected) {
+            log_message(LOG_ERROR, "vfs", "persistent file data checksum mismatch");
+            persistent_readonly = true;
+            kfree(data);
+            return NULL;
+        }
+    }
+    persistent_cache[index] = data;
+    return data;
+}
+
+static int persistent_open_file(const char *canonical, const char *name,
+                                uint32_t flags, bool write_requested) {
+    int fd = -19;
+    persistent_lock();
+    if (!persistent_ready) goto done;
+    if (write_requested && persistent_readonly) { fd = -30; goto done; }
+    persistent_inode_disk_t *inode = persistent_find(name);
+    if (!inode && (flags & NPK_O_CREAT) != 0) {
+        inode = persistent_create(name);
+        if (!inode) { fd = persistent_readonly ? -30 : -28; goto done; }
+    }
+    if (!inode) { fd = -2; goto done; }
+    if (write_requested && (inode->mode & 0200U) == 0) { fd = -13; goto done; }
+    uint8_t *data = persistent_get_data(inode);
+    if (!data) { fd = -5; goto done; }
+    fd = allocate_descriptor();
+    if (fd < 0) goto done;
+    descriptor_t *descriptor = &files[fd];
+    descriptor->persistent = true;
+    descriptor->persistent_inode = inode;
+    descriptor->persistent_data = data;
+    descriptor->file.size = inode->size;
+    descriptor->file.data = data;
+    descriptor->readable = (flags & NPK_O_WRONLY) == 0;
+    descriptor->writable = write_requested;
+    descriptor->persistent_append = (flags & NPK_O_APPEND) != 0;
+    if ((flags & NPK_O_TRUNC) != 0 && descriptor->writable) {
+        memset(data, 0, PERSIST_FILE_BYTES);
+        descriptor->file.size = 0;
+        if (persistent_sync_descriptor(descriptor) != 0) {
+            memset(descriptor, 0, sizeof(*descriptor));
+            fd = -5;
+            goto done;
+        }
+    }
+    if (descriptor->persistent_append) descriptor->offset = descriptor->file.size;
+    if (!copy_name(descriptor->name_storage, sizeof(descriptor->name_storage), canonical)) {
+        memset(descriptor, 0, sizeof(*descriptor));
+        fd = -36;
+        goto done;
+    }
+    descriptor->file.name = descriptor->name_storage;
+done:
+    persistent_unlock();
+    return fd;
+}
+
+static ssize_t persistent_write_bytes(descriptor_t *descriptor, const void *buffer, size_t count) {
+    persistent_lock();
+    if (!descriptor || !descriptor->persistent_inode || !descriptor->persistent_data) {
+        persistent_unlock();
+        return -5;
+    }
+    if (persistent_readonly) {
+        persistent_unlock();
+        return -30;
+    }
+    persistent_inode_disk_t *inode = descriptor->persistent_inode;
+    size_t old_offset = descriptor->offset;
+    size_t old_size = inode->size;
+    if (descriptor->persistent_append) descriptor->offset = old_size;
+    if (descriptor->offset > PERSIST_FILE_BYTES) {
+        descriptor->offset = old_offset;
+        persistent_unlock();
+        return -27;
+    }
+    size_t amount = count;
+    if (amount > PERSIST_FILE_BYTES - descriptor->offset)
+        amount = PERSIST_FILE_BYTES - descriptor->offset;
+    if (amount == 0) {
+        descriptor->offset = old_offset;
+        persistent_unlock();
+        return -27;
+    }
+    uint8_t *old_bytes = (uint8_t *)kmalloc(amount);
+    if (!old_bytes) {
+        descriptor->offset = old_offset;
+        persistent_unlock();
+        return -12;
+    }
+    memcpy(old_bytes, descriptor->persistent_data + descriptor->offset, amount);
+    memcpy(descriptor->persistent_data + descriptor->offset, buffer, amount);
+    descriptor->offset += amount;
+    descriptor->file.size = old_size;
+    if (descriptor->offset > descriptor->file.size) descriptor->file.size = descriptor->offset;
+    int result = persistent_sync_descriptor(descriptor);
+    if (result != 0) {
+        memcpy(descriptor->persistent_data + (descriptor->offset - amount), old_bytes, amount);
+        descriptor->offset = old_offset;
+        descriptor->file.size = old_size;
+        kfree(old_bytes);
+        persistent_unlock();
+        return result;
+    }
+    descriptor->file.size = inode->size;
+    kfree(old_bytes);
+    persistent_unlock();
+    return (ssize_t)amount;
 }
 
 void vfs_init(void) {
     memset(files, 0, sizeof(files));
+    memset(persistent_cache, 0, sizeof(persistent_cache));
+    persistent_fs_lock = 0;
     file_count = 0;
     memset(&persistent_super, 0, sizeof(persistent_super));
     memset(persistent_inodes, 0, sizeof(persistent_inodes));
@@ -552,39 +814,7 @@ int vfs_open_flags(const char *path, uint32_t flags, uint32_t mode) {
     }
     char persistent_name[PERSIST_NAME_CAPACITY];
     if (persistent_extract_name(canonical, persistent_name, sizeof(persistent_name))) {
-        if (!persistent_ready) return -19;
-        persistent_inode_disk_t *inode = persistent_find(persistent_name);
-        if (!inode && (flags & NPK_O_CREAT) != 0) inode = persistent_create(persistent_name);
-        if (!inode) return -2;
-        if (write_requested && (inode->mode & 0200U) == 0) return -13;
-        int fd = allocate_descriptor();
-        if (fd < 0) return fd;
-        descriptor_t *descriptor = &files[fd];
-        descriptor->persistent = true;
-        descriptor->persistent_inode = inode;
-        descriptor->persistent_data = (uint8_t *)kmalloc(PERSIST_FILE_BYTES);
-        if (!descriptor->persistent_data || ata_read_sectors(inode->start_sector, PERSIST_DATA_SECTORS, descriptor->persistent_data) != 0) {
-            if (descriptor->persistent_data) kfree(descriptor->persistent_data);
-            memset(descriptor, 0, sizeof(*descriptor));
-            return -5;
-        }
-        descriptor->file.size = inode->size;
-        descriptor->file.data = descriptor->persistent_data;
-        descriptor->readable = (flags & NPK_O_WRONLY) == 0;
-        descriptor->writable = write_requested;
-        if ((flags & NPK_O_TRUNC) != 0 && descriptor->writable) {
-            memset(descriptor->persistent_data, 0, PERSIST_FILE_BYTES);
-            descriptor->file.size = 0;
-            if (persistent_sync_descriptor(descriptor) != 0) {
-                kfree(descriptor->persistent_data);
-                memset(descriptor, 0, sizeof(*descriptor));
-                return -5;
-            }
-        }
-        if ((flags & NPK_O_APPEND) != 0) descriptor->offset = descriptor->file.size;
-        copy_name(descriptor->name_storage, sizeof(descriptor->name_storage), canonical);
-        descriptor->file.name = descriptor->name_storage;
-        return fd;
+        return persistent_open_file(canonical, persistent_name, flags, write_requested);
     }
     if (write_requested) return -30;
     if (procfs_is_path(canonical)) {
@@ -696,6 +926,9 @@ ssize_t vfs_read(int fd, void *buffer, size_t count) {
     if (count == 0) return 0;
     if (!buffer) return -14;
     descriptor_t *descriptor = &files[fd];
+    if (descriptor->is_socket)
+        return npk_socket_receive(descriptor->socket_slot, buffer, count,
+                                  descriptor->socket_nonblock, NULL, NULL);
     if (descriptor->is_pipe) {
         pipe_object_t *pipe = descriptor->pipe;
         if (!pipe || pipe->count == 0) return pipe && pipe->writers != 0 ? -11 : 0;
@@ -709,6 +942,21 @@ ssize_t vfs_read(int fd, void *buffer, size_t count) {
     }
     if (descriptor->directory) return -21;
     if (descriptor->is_shm) return -22;
+    if (descriptor->persistent) {
+        persistent_lock();
+        size_t size = descriptor->persistent_inode ? descriptor->persistent_inode->size : 0;
+        descriptor->file.size = size;
+        if (descriptor->offset >= size) {
+            persistent_unlock();
+            return 0;
+        }
+        size_t remaining = size - descriptor->offset;
+        if (count > remaining) count = remaining;
+        memcpy(buffer, descriptor->persistent_data + descriptor->offset, count);
+        descriptor->offset += count;
+        persistent_unlock();
+        return (ssize_t)count;
+    }
     if (descriptor->offset >= descriptor->file.size) return 0;
     size_t remaining = descriptor->file.size - descriptor->offset;
     if (count > remaining) count = remaining;
@@ -719,9 +967,23 @@ ssize_t vfs_read(int fd, void *buffer, size_t count) {
 
 ssize_t vfs_read_at(int fd, void *buffer, size_t count, uint64_t offset) {
     if (fd < (int)OPEN_DESCRIPTOR_BASE || (unsigned)fd >= OPEN_DESCRIPTOR_BASE + MAX_OPEN_DESCRIPTORS ||
-        !files[fd].used || !files[fd].readable || files[fd].is_pipe || files[fd].is_shm || files[fd].directory)
+        !files[fd].used || !files[fd].readable || files[fd].is_pipe || files[fd].is_socket ||
+        files[fd].is_shm || files[fd].directory)
         return -9;
     if (count == 0) return 0;
+    if (files[fd].persistent) {
+        descriptor_t *descriptor = &files[fd];
+        if (!buffer || offset > PERSIST_FILE_BYTES) return -14;
+        persistent_lock();
+        size_t size = descriptor->persistent_inode ? descriptor->persistent_inode->size : 0;
+        descriptor->file.size = size;
+        if (offset > size) { persistent_unlock(); return -14; }
+        size_t remaining = size - (size_t)offset;
+        if (count > remaining) count = remaining;
+        memcpy(buffer, descriptor->persistent_data + (size_t)offset, count);
+        persistent_unlock();
+        return (ssize_t)count;
+    }
     if (!buffer || offset > files[fd].file.size) return -14;
     size_t position = (size_t)offset;
     size_t remaining = files[fd].file.size - position;
@@ -732,7 +994,7 @@ ssize_t vfs_read_at(int fd, void *buffer, size_t count, uint64_t offset) {
 
 bool vfs_file_backed(int fd) {
     if (fd < (int)OPEN_DESCRIPTOR_BASE || (unsigned)fd >= OPEN_DESCRIPTOR_BASE + MAX_OPEN_DESCRIPTORS ||
-        !files[fd].used || files[fd].pseudo || files[fd].persistent || files[fd].is_pipe ||
+        !files[fd].used || files[fd].pseudo || files[fd].persistent || files[fd].is_pipe || files[fd].is_socket ||
         files[fd].is_epoll || files[fd].directory || !files[fd].readable || files[fd].writable)
         return false;
     /* The first backend is immutable initramfs regular files. Mutable persistent
@@ -748,25 +1010,9 @@ ssize_t vfs_write(int fd, const void *buffer, size_t count) {
     if (!buffer) return -14;
     descriptor_t *descriptor = &files[fd];
     if (descriptor->is_shm) return -22;
-    if (descriptor->persistent) {
-        if (!descriptor->persistent_inode || !descriptor->persistent_data) return -5;
-        if ((size_t)descriptor->offset > PERSIST_FILE_BYTES) return -27;
-        size_t amount = count;
-        if (amount > PERSIST_FILE_BYTES - descriptor->offset) amount = PERSIST_FILE_BYTES - descriptor->offset;
-        if (amount == 0) return -27;
-        size_t old_size = descriptor->file.size;
-        memcpy(descriptor->persistent_data + descriptor->offset, buffer, amount);
-        descriptor->offset += amount;
-        if (descriptor->offset > descriptor->file.size) descriptor->file.size = descriptor->offset;
-        if (persistent_sync_descriptor(descriptor) != 0) {
-            (void)ata_read_sectors(descriptor->persistent_inode->start_sector, PERSIST_DATA_SECTORS,
-                                   descriptor->persistent_data);
-            descriptor->file.size = old_size;
-            if (descriptor->offset > old_size) descriptor->offset = old_size;
-            return -5;
-        }
-        return (ssize_t)amount;
-    }
+    if (descriptor->is_socket)
+        return npk_socket_send(descriptor->socket_slot, buffer, count, false, 0, 0);
+    if (descriptor->persistent) return persistent_write_bytes(descriptor, buffer, count);
     pipe_object_t *pipe = descriptor->pipe;
     if (!descriptor->is_pipe || !pipe) return -9;
     if (pipe->readers == 0) return -32;
@@ -791,6 +1037,7 @@ int vfs_close(int fd) {
         if (descriptor->writable && descriptor->pipe->writers != 0) --descriptor->pipe->writers;
     }
     if (--descriptor->refs != 0) return 0;
+    if (descriptor->is_socket) (void)npk_socket_close(descriptor->socket_slot);
     if (descriptor->is_epoll && descriptor->epoll) {
         for (unsigned i = 0; i < EPOLL_MAX_WATCHES; ++i) {
             if (descriptor->epoll->watches[i].used) {
@@ -808,10 +1055,6 @@ int vfs_close(int fd) {
         kfree(descriptor->shm);
         descriptor->shm = NULL;
     }
-    if (descriptor->persistent && descriptor->persistent_data) {
-        (void)persistent_sync_descriptor(descriptor);
-        kfree(descriptor->persistent_data);
-    }
     memset(descriptor, 0, sizeof(*descriptor));
     if (pipe && pipe->readers == 0 && pipe->writers == 0) kfree(pipe);
     return 0;
@@ -824,7 +1067,9 @@ uint32_t vfs_poll_events(int fd, uint32_t requested) {
         !files[fd].used) return NPK_VFS_POLLERR;
     descriptor_t *descriptor = &files[fd];
     uint32_t ready = 0;
-    if (descriptor->is_pipe && descriptor->pipe) {
+    if (descriptor->is_socket) {
+        ready = npk_socket_poll(descriptor->socket_slot, requested, descriptor->writable);
+    } else if (descriptor->is_pipe && descriptor->pipe) {
         if (descriptor->readable && (descriptor->pipe->count != 0 || descriptor->pipe->writers == 0)) {
             ready |= descriptor->pipe->count != 0 ? NPK_VFS_POLLIN : NPK_VFS_POLLHUP;
         }
@@ -923,22 +1168,45 @@ ssize_t vfs_epoll_wait(int epfd, vfs_epoll_event_t *events, size_t capacity) {
 
 int vfs_sync_fd(int fd) {
     if (fd < (int)OPEN_DESCRIPTOR_BASE || (unsigned)fd >= OPEN_DESCRIPTOR_BASE + MAX_OPEN_DESCRIPTORS || !files[fd].used) return -9;
-    return files[fd].persistent ? persistent_sync_descriptor(&files[fd]) : 0;
+    if (!files[fd].persistent || !files[fd].writable) return 0;
+    persistent_lock();
+    files[fd].file.size = files[fd].persistent_inode->size;
+    int result = persistent_sync_descriptor(&files[fd]);
+    persistent_unlock();
+    return result;
 }
 
 int vfs_sync_all(void) {
     int result = 0;
+    persistent_lock();
     for (unsigned i = OPEN_DESCRIPTOR_BASE; i < OPEN_DESCRIPTOR_BASE + MAX_OPEN_DESCRIPTORS; ++i) {
-        if (!files[i].used || !files[i].persistent) continue;
+        if (!files[i].used || !files[i].persistent || !files[i].writable) continue;
+        bool already_synced = false;
+        for (unsigned j = OPEN_DESCRIPTOR_BASE; j < i; ++j)
+            if (files[j].used && files[j].persistent && files[j].writable &&
+                files[j].persistent_inode == files[i].persistent_inode) {
+                already_synced = true;
+                break;
+            }
+        if (already_synced) continue;
+        files[i].file.size = files[i].persistent_inode->size;
         int status = persistent_sync_descriptor(&files[i]);
         if (status < 0 && result == 0) result = status;
     }
+    persistent_unlock();
     return result;
 }
 
 ssize_t vfs_size(int fd) {
     if (fd < (int)OPEN_DESCRIPTOR_BASE || (unsigned)fd >= OPEN_DESCRIPTOR_BASE + MAX_OPEN_DESCRIPTORS || !files[fd].used) return -9;
     if (files[fd].is_pipe) return (ssize_t)files[fd].pipe->count;
+    if (files[fd].persistent) {
+        persistent_lock();
+        size_t size = files[fd].persistent_inode->size;
+        files[fd].file.size = size;
+        persistent_unlock();
+        return (ssize_t)size;
+    }
     return files[fd].directory ? 0 : (ssize_t)files[fd].file.size;
 }
 
@@ -946,6 +1214,11 @@ int64_t vfs_seek(int fd, int64_t offset, int whence) {
     if (fd < (int)OPEN_DESCRIPTOR_BASE || (unsigned)fd >= OPEN_DESCRIPTOR_BASE + MAX_OPEN_DESCRIPTORS || !files[fd].used) return -9;
     descriptor_t *descriptor = &files[fd];
     if (descriptor->directory || descriptor->is_pipe || descriptor->is_shm) return -29;
+    if (descriptor->persistent) {
+        persistent_lock();
+        descriptor->file.size = descriptor->persistent_inode->size;
+        persistent_unlock();
+    }
     int64_t base = whence == 0 ? 0 : (whence == 1 ? (int64_t)descriptor->offset : (whence == 2 ? (int64_t)descriptor->file.size : INT64_MIN));
     if (base == INT64_MIN || (offset > 0 && base > INT64_MAX - offset) || (offset < 0 && base < INT64_MIN - offset)) return -22;
     int64_t target = base + offset;
@@ -965,6 +1238,12 @@ int vfs_stat_fd(int fd, vfs_stat_t *status) {
                      (descriptor->persistent ? descriptor->persistent_inode->mode : 0100444U)));
     status->uid = 0;
     status->gid = 0;
+    if (descriptor->persistent) {
+        persistent_lock();
+        status->size = descriptor->persistent_inode->size;
+        ((descriptor_t *)descriptor)->file.size = (size_t)status->size;
+        persistent_unlock();
+    }
     status->size = descriptor->is_pipe ? descriptor->pipe->count : (descriptor->directory ? 0 : descriptor->file.size);
     status->blocks = (status->size + 511) / 512;
     status->is_directory = descriptor->directory ? 1U : 0U;
@@ -1022,15 +1301,16 @@ ssize_t vfs_getdents64(int fd, void *buffer, size_t capacity) {
     if (!descriptor->directory) return -20;
     size_t written = 0;
     if (descriptor->persistent_directory) {
+        persistent_lock();
         while (descriptor->offset < PERSIST_MAX_FILES) {
             size_t index = descriptor->offset++;
             if (!persistent_inodes[index].used) continue;
             const char *name = persistent_inodes[index].name;
             size_t name_length = strlen(name) + 1;
             size_t record_length = (sizeof(dirent64_header_t) + name_length + 7) & ~7ULL;
-            if (record_length > UINT16_MAX) return -22;
+            if (record_length > UINT16_MAX) { persistent_unlock(); return -22; }
             if (record_length > capacity - written) {
-                if (written == 0) return -22;
+                if (written == 0) { persistent_unlock(); return -22; }
                 --descriptor->offset;
                 break;
             }
@@ -1042,6 +1322,7 @@ ssize_t vfs_getdents64(int fd, void *buffer, size_t capacity) {
             memcpy(destination + sizeof(header), name, name_length);
             written += record_length;
         }
+        persistent_unlock();
         return (ssize_t)written;
     }
     const char *directory = descriptor->file.name ? descriptor->file.name : "/";
