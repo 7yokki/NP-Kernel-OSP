@@ -265,7 +265,7 @@ NPKernel büyük ölçüde yapay zekâ araçlarıyla geliştirilmiştir; proje p
 
 ## Lisans
 
-NPKernel, [MIT License](LICENSE) ile yayımlanır. Telif: NPKernel katkıcıları (2026).
+NPKernel, [PolyForm ... License](LICENSE) ile yayımlanır. Telif: NPKernel katkıcıları (2026).
 
 ## Referanslar
 
