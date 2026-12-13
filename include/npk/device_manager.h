@@ -83,6 +83,7 @@ struct npk_device {
 /* Boot-time, bounded registry. Calls are currently BSP-only and not IRQ-safe;
  * hotplug drivers must defer discovery/probe work to a serialized worker. */
 void devmgr_init(void);
+void devmgr_unregister_device(const npk_device_identity_t *identity);
 int devmgr_load_default_config(void);
 int devmgr_register_driver(const npk_device_driver_t *driver);
 npk_device_t *devmgr_register_device(const npk_device_identity_t *identity);

@@ -2,6 +2,7 @@
 import json
 import os
 import pathlib
+import re
 import socket
 import subprocess
 import sys
@@ -77,7 +78,7 @@ def keycode(character):
         "'": 'shift+2', '^': 'shift+3', '+': 'shift+4',
         '%': 'shift+5', '&': 'shift+6', '/': 'shift+7',
         '(': 'shift+8', ')': 'shift+9', '=': 'shift+0',
-        '-': 'equal', '_': 'shift+equal', '.': 'slash',
+        '-': 'equal', '_': 'shift+equal', '.': 'slash', ':': 'shift+slash',
     }
     if character in mapping:
         return mapping[character]
@@ -110,16 +111,18 @@ def main():
         serial_path = os.path.join(root, 'qemu-bash-smoke.serial.log')
         screenshot_path = os.path.join(root, 'qemu-bash-smoke.ppm')
         symbol_path = os.path.join(root, 'qemu-bash-turkish-q-symbols.ppm')
-        for path in (serial_path, screenshot_path, symbol_path):
+        netinfo_path = os.path.join(root, 'qemu-r8169-netinfo.ppm')
+        for path in (serial_path, screenshot_path, symbol_path, netinfo_path):
             try:
                 os.unlink(path)
             except FileNotFoundError:
                 pass
         command = [
-            'qemu-system-x86_64', '-M', 'pc', '-m', '512M', '-smp', '2',
+            'qemu-system-x86_64', '-M', 'q35', '-m', '512M', '-smp', '2',
             '-cdrom', str(iso), '-drive', f'if=ide,format=raw,file={disk_path}',
             '-boot', 'd', '-display', 'none',
             '-serial', f'file:{serial_path}', '-qmp', f'unix:{qmp_path},server=on,wait=off',
+            '-netdev', 'user,id=n0', '-device', 'e1000,netdev=n0',
             '-device', 'qemu-xhci,id=xhci', '-device', 'usb-kbd,bus=xhci.0',
             '-no-reboot', '-no-shutdown'
         ]
@@ -159,6 +162,7 @@ def main():
             commands = (
                 "echo *e ? ! ^ + % '&' / ( ) = _",
                 'help',
+                'cat /proc/netinfo',
                 'echo npkshelltest',
                 'pwd',
                 'ls /bin',
@@ -169,6 +173,8 @@ def main():
                 'ps',
                 'free',
                 "bash -c 'echo bash_c_mode_ok'",
+                'cd /',
+                'bash -c bash-smoke.sh',
                 '/bin/bash.elf /bash-smoke.sh',
                 'touch /persist/bash-empty.txt',
                 'cp /bash-smoke.sh /persist/bash-copy.sh',
@@ -179,10 +185,17 @@ def main():
                 "/bin/bash.elf -c 'touch /persist/bash-bg-ok' &",
                 'jobs',
                 'wait',
+                'curl http://example.com/',
+                'curl https://example.com/',
                 'echo bash_smoke_done',
             )
             for index, line in enumerate(commands):
                 send_command(qmp, line)
+                if line == 'bash -c bash-smoke.sh':
+                    if b'bash-c-script-ok' not in pathlib.Path(disk_path).read_bytes():
+                        fail('bash -c did not execute the existing relative script file', serial_path, process)
+                if line == 'cat /proc/netinfo':
+                    qmp.execute('human-monitor-command', {'command-line': f'screendump {netinfo_path}'})
                 if index == 0:
                     qmp.execute('human-monitor-command', {'command-line': f'screendump {symbol_path}'})
             time.sleep(2.0)
@@ -197,6 +210,10 @@ def main():
             header, separator, pixels = image_data.partition(b'\n255\n')
             if not separator or header.split()[:3] != [b'P6', b'1024', b'768'] or not any(pixels):
                 fail('shell framebuffer is blank or not 1024x768 PPM', serial_path, process)
+            if 'ring3_stdout_example_domain: response body written' not in serial:
+                fail('curl output did not contain Example Domain from HTTP response', serial_path, process)
+            if not re.search(r'ring3_stdout_example_domain: response body written.*?ring3 process exit status\s+value=0x0+\b.*?ring3 process exit status\s+value=0x0*1\b', serial, re.S):
+                fail('curl did not explicitly reject HTTPS', serial_path, process)
             if 'thread exit syscall completed; yielding to scheduler' not in serial:
                 fail('exec builtin did not reach the ELF exit syscall', serial_path, process)
             if not pathlib.Path(symbol_path).is_file() or pathlib.Path(symbol_path).stat().st_size < 1024:
@@ -215,7 +232,7 @@ def main():
         for marker in (b'bash-copy.sh', b'bash-bg-ok'):
             if marker not in disk_image:
                 raise SystemExit(f'persistent filesystem did not retain expected marker {marker.decode()}')
-        print(f'PASS: ring-3 shell booted; QMP USB keyboard injected {len(commands)} commands covering Turkish-Q symbols, foreground/background execution, Bash -c, script mode, and /persist file operations; framebuffer={screenshot_path}')
+        print(f'[QEMU] PASS: ring-3 bash curl fetched Example Domain over HTTP; HTTPS exited nonzero; {len(commands)} shell commands; framebuffer={screenshot_path}')
         print('Persistent disk evidence: copied script and background-created file names are present; no kernel panic/exception.')
 
 

@@ -3,6 +3,16 @@
 
 #include "types.h"
 
+int vfs_socket_create(int type, int protocol, bool nonblock);
+int vfs_socket_connect(int fd, uint32_t address_be, uint16_t port_be);
+ssize_t vfs_socket_sendto(int fd, const void *buffer, size_t length,
+                          bool has_destination, uint32_t address_be, uint16_t port_be);
+ssize_t vfs_socket_recvfrom(int fd, void *buffer, size_t length, bool nonblock,
+                            uint32_t *address_be, uint16_t *port_be);
+int vfs_socket_set_nonblock(int fd, bool nonblock);
+bool vfs_socket_nonblock(int fd);
+bool vfs_is_socket(int fd);
+
 typedef struct {
     const char *name;
     const uint8_t *data;

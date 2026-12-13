@@ -15,7 +15,7 @@ int usb_generic_keyboard_register_driver(void);
 bool usb_generic_keyboard_process_report(usb_generic_keyboard_state_t *state,
                                          const uint8_t *report, size_t length,
                                          uint8_t slot_id);
-void usb_generic_keyboard_receive_report(uint8_t slot_id,
+void usb_generic_keyboard_receive_report(uint8_t slot_id, uint8_t interface_number,
                                          const uint8_t *report, size_t length);
 
 #endif

@@ -29,6 +29,8 @@ GLOBAL irq_timer_stub
 GLOBAL syscall_entry
 GLOBAL enter_user_mode
 GLOBAL context_switch
+GLOBAL context_save
+GLOBAL context_restore
 GLOBAL restore_interrupt_frame
 GLOBAL restore_user_frame_from_kernel
 GLOBAL restore_syscall_frame_from_kernel
@@ -435,11 +437,77 @@ syscall_entry:
     swapgs
     iretq
 
+; uint64_t context_save(cpu_context_t *context)
+; Save a cooperative continuation without switching away. On first return this
+; yields 0; an IRET restoration of the saved frame resumes after the call with
+; RAX=1, so the caller can distinguish resumption from the original handoff.
+context_save:
+    mov [rdi + 8], rsp
+    mov rax, [rsp]
+    mov [rdi + 0], rax
+    pushfq
+    pop rax
+    mov [rdi + 16], rax
+    mov qword [rdi + 24], 1
+    mov [rdi + 32], rbx
+    mov [rdi + 40], rcx
+    mov [rdi + 48], rdx
+    mov [rdi + 56], rsi
+    mov [rdi + 64], rdi
+    mov [rdi + 72], rbp
+    mov [rdi + 80], r8
+    mov [rdi + 88], r9
+    mov [rdi + 96], r10
+    mov [rdi + 104], r11
+    mov [rdi + 112], r12
+    mov [rdi + 120], r13
+    mov [rdi + 128], r14
+    mov [rdi + 136], r15
+    mov rax, cr3
+    and rax, -4096
+    mov [rdi + 144], rax
+    xor eax, eax
+    ret
+
+; void context_restore(const cpu_context_t *context) __attribute__((noreturn))
+; Resume a voluntary SysV call continuation. context.rsp points at the return
+; address slot captured at context_save entry; that stack slot may be reused by
+; scheduler calls while this thread is suspended. Restore callee-saved registers
+; and RFLAGS, set RSP to the post-call value, then jump through context.rip.
+; Caller-saved registers are clobbered by the context_save call ABI. This path
+; must never be used for an interrupt/IRET frame.
+context_restore:
+    mov rax, [rdi + 144]
+    test rax, rax
+    jz .context_restore_registers
+    mov rcx, cr3
+    and rcx, -4096
+    cmp rax, rcx
+    je .context_restore_registers
+    mov cr3, rax
+.context_restore_registers:
+    mov rbx, [rdi + 32]
+    mov rbp, [rdi + 72]
+    mov r12, [rdi + 112]
+    mov r13, [rdi + 120]
+    mov r14, [rdi + 128]
+    mov r15, [rdi + 136]
+    mov rcx, [rdi + 0]           ; saved return RIP, independent of stack slot
+    mov rax, [rdi + 16]          ; saved RFLAGS
+    mov rdx, [rdi + 8]           ; saved RSP points at saved RIP
+    lea rsp, [rdx + 8]           ; emulate the RSP after the original RET
+    push rax
+    popfq
+    mov eax, 1                   ; context_save() reports resumed continuation
+    jmp rcx
+
 ; void context_switch(cpu_context_t *old, const cpu_context_t *new)
 ; cpu_context_t offsets: rip=0, rsp=8, rflags=16, rax=24, rbx=32,
 ; rcx=40, rdx=48, rsi=56, rdi=64, rbp=72, r8=80, r9=88,
 ; r10=96, r11=104, r12=112, r13=120, r14=128, r15=136, cr3=144.
-; The target context returns through its saved RIP on its saved stack.
+; The target context resumes at saved RIP with the post-call RSP. This also
+; handles continuations saved by context_save whose original return slot was
+; reused while the thread was suspended.
 context_switch:
     mov [rdi + 8], rsp
     mov rax, [rsp]
@@ -463,7 +531,9 @@ context_switch:
     je .load_context
     mov cr3, rax
 .load_context:
-    mov rsp, [rsi + 8]
+    mov rcx, [rsi + 0]           ; saved continuation RIP
+    mov rdx, [rsi + 8]           ; RSP at the original call entry
+    lea rsp, [rdx + 8]           ; emulate RET's post-call stack position
     mov rbx, [rsi + 32]
     mov rbp, [rsi + 72]
     mov r12, [rsi + 112]
@@ -473,7 +543,8 @@ context_switch:
     mov rax, [rsi + 16]
     push rax
     popfq
-    ret
+    mov eax, 1
+    jmp rcx
 
 ; Restore a complete wrapper frame selected by scheduler_preempt/scheduler_yield.
 ; RDI points to r15..rax followed by a CPU IRET frame.

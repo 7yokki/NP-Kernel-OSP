@@ -115,6 +115,15 @@ static int ends_with_elf(const char *text) {
     size_t n = strlen(text);
     return n >= 4 && strcmp(text + n - 4, ".elf") == 0;
 }
+static int existing_script_path(const char *text) {
+    size_t length = strlen(text);
+    if (length < 4 || strcmp(text + length - 3, ".sh") != 0) return 0;
+    for (size_t i = 0; i < length; ++i) if (is_space(text[i]) || text[i] == ';' || text[i] == '&') return 0;
+    int fd = open(text, O_RDONLY);
+    if (fd < 0) return 0;
+    close(fd);
+    return 1;
+}
 
 /* A bounded tokenizer with single/double quotes and backslash escaping. */
 static int parse_line(char *line, char **argv, int capacity) {
@@ -457,7 +466,7 @@ static int run_builtin_command(int argc, char **argv) {
     if (strcmp(argv[0], "help") == 0) {
         puts("NPKernel bash-like shell (not GNU Bash)");
         puts("Builtins: help echo clear pwd cd ls cat head wc stat touch cp uname free ps whoami true false exit exec jobs wait");
-        puts("Startup: bash -c COMMAND or bash SCRIPT; script commands run one per line.");
+        puts("Startup: bash -c COMMAND, bash -c SCRIPT.sh, or bash SCRIPT; script commands run one per line.");
         puts("External ELF commands run as child processes; append & to run one in the background.");
         puts("Writable files are limited to /persist; mkdir/rm/mv and shell redirection are not supported.");
         puts("Use exec /bin/<program>.elf to replace the shell; the prompt has a blinking underscore cursor.");
@@ -650,6 +659,7 @@ int bash_main(int argc, char **argv) {
                 puts("bash: -c requires a command string");
                 return 2;
             }
+            if (argc == 3 && existing_script_path(argv[2])) return run_script_file(argv[2]);
             return run_command_text(argv[2], 0);
         }
         int script_index = 1;

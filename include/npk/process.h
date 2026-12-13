@@ -56,7 +56,7 @@ typedef struct thread {
     /* Points into this thread's kernel stack while it is preempted. The
      * layout is GPR pushes followed by the CPU IRET frame. */
     uint64_t *saved_interrupt_frame;
-    uint8_t saved_frame_kind; /* 0: IRQ/IRET frame, 1: SYSCALL frame */
+    uint8_t saved_frame_kind; /* 0: IRQ/IRET, 1: SYSCALL, 2: kernel continuation */
     /* Synchronous user-signal delivery state. The saved array uses the same
      * 15-GPR + 5-qword IRET layout as an interrupt wrapper frame. */
     uint8_t signal_inflight;

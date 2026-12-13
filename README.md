@@ -1,198 +1,276 @@
 # NPKernel
 
-**NPKernel** (*No Problem Kernel*) is a small x86_64 monolithic kernel written in C17 and NASM. It is the kernel foundation of **NPOS**, a future operating system. It boots through Limine on BIOS and UEFI, runs isolated ring-3 processes, and reuses the Linux x86_64 syscall numbers and register convention for a bounded subset of the Linux ABI.
+NPKernel (**No Problem Kernel**), gelecekte geliştirilecek **NPOS** işletim sisteminin x86_64 çekirdeğidir. Limine ile BIOS ve UEFI üzerinden açılır, GOP framebuffer üzerinde yazar, ring-3 süreçleri çalıştırır, Linux x86_64 syscall numaralarını ve register çağrı sözleşmesini kullanır, lwIP tabanlı bir ağ yığınına sahiptir ve `/bin/bash.elf` ile `/bin/curl.elf` gibi küçük kullanıcı alanı programlarını taşır.
 
-It is a learning-grade, security-minded kernel: a few things work end to end, many things are deliberately bounded, and anything unsupported fails with an error (`-ENOSYS` or a matching errno) instead of pretending to succeed. It is **not** a Linux replacement, and a matching syscall number does not imply matching Linux behavior.
+Proje monolitik fakat modüler bir çekirdek düzenini izler. Hedef, donanıma yakın çalışma ile okunabilir C alt sistemlerini dengelemektir; assembly yalnızca giriş, bağlam geçişi ve kesme yollarında kullanılır.
 
-## At a glance
+> **Uyumluluk sınırı:** Linux syscall numaralarının kullanılması tek başına Linux kullanıcı alanı ikili dosyalarıyla uyumluluk anlamına gelmez. NPKernel tam Linux/POSIX uyumluluğu iddia etmez; her alt sistem belgelenmiş, sınırlı (bounded) bir alt küme sunar.
 
-| | |
-|---|---|
-| Architecture | x86_64, higher-half kernel, monolithic with modular subsystems |
-| Boot | Limine v9.x, BIOS and UEFI, 1024×768 GOP framebuffer |
-| Userspace | Isolated address spaces, `fork`/COW, `execve`, `wait4`, bounded threads (`clone`), signals, futex |
-| Default program | `/bin/bash.elf`, a small freestanding shell in ring 3 (not GNU Bash) |
-| Storage | Read-only CPIO initramfs plus a small persistent NPKFS on ATA PIO under `/persist` |
-| Input | PS/2 (Turkish Q) and a USB HID boot keyboard through an xHCI driver |
-| Size | about 10.8k lines of kernel C, 1.3k lines of headers, 0.7k lines of assembly, 1.5k lines of userspace C |
-| Verified on | QEMU only. No physical hardware has been tested. |
-| License | MIT |
+> **Tasarım sınırı:** NPKernel pencere yöneticisi, masaüstü, sprite, imleç veya başka bir GUI katmanı çizmez. Kernel yalnızca güvenli bir framebuffer lease'i ve yapılandırılmış girdi olayları sağlar; compositor ve GUI userspace sorumluluğudur.
 
-**What works today:** the kernel boots, runs user programs in separate address spaces with W^X and NX enforced, isolates user faults from the kernel, and gives you an interactive shell on the framebuffer. You can type on a USB or PS/2 keyboard, run ELF programs as child processes in the foreground or background, run `bash -c` and script files, and write files that survive a reboot on a QEMU IDE disk.
+Bu README, 10–13 Aralık 2026 arasındaki değişiklikleri ve güncel durumu özetler. Ayrıntılı kanıtlar `docs/` altındaki doğrulama kayıtlarındadır.
 
-**What does not exist yet:** a per-CPU SMP scheduler, a network or audio stack, AHCI/NVMe, USB hubs and hotplug, Unix sockets, shell pipes and redirection, full pthread and glibc/musl compatibility, and crash-consistent file data. See [Known limitations](#known-limitations).
+## Durum özeti
 
-> **Design boundary:** the kernel draws no window manager, desktop or cursor. It provides a single-owner framebuffer lease and a structured input queue; a compositor or GUI belongs in userspace.
-
-## Feature status
-
-| Subsystem | Status | Scope |
+| Alt sistem | Durum | Güncel kapsam |
 |---|---|---|
-| Boot | Working | Limine BIOS and UEFI CD boot, higher-half ELF kernel, initramfs as a boot module |
-| Console | Working | GOP terminal with a 10×16 bitmap font at 2× scale, VGA text fallback, COM1 serial log, panic handler |
-| GDT/IDT/TSS | Working | Ring 0/3 descriptors, RSP0, IST stacks, 256 IDT gates |
-| Interrupts/timer | Working | PIC remap, PIT at 100 Hz, PS/2 keyboard and mouse IRQs, full-GPR preemption frame |
-| PMM/VMM | Working | Refcounted 4 KiB frames, 4-level paging, canonical and user-range checks, copyin/copyout |
-| Kernel heap | Working | `kmalloc`/`kcalloc`/`kfree` with invalid-free and double-free detection |
-| ELF64 loader | Working | `ET_EXEC`/`ET_DYN`, overflow and overlap validation, W^X, rollback on failure, bounded `PT_INTERP`/`PT_DYNAMIC` handoff with auxv |
-| Processes/scheduler | Working | PID/TID/TGID, per-thread kernel stacks, preemptive round-robin on the BSP, zombies and `wait4` |
-| Threads | Bounded | `clone` with `CLONE_VM\|THREAD\|SIGHAND` and a limited set of other flags, `exit_group`, `set_tid_address`, `futex` WAIT/WAKE |
-| VMA/mmap | Working | Lazy anonymous and file-backed `mmap`, `mprotect`, `munmap`, `brk`, stack growth, COW, shared-memory and device mappings |
-| Signals | Working | `rt_sigaction`, masks, `kill`/`tgkill`, `SA_SIGINFO` frames, `rt_sigreturn`, bounded realtime queue (`rt_sigqueueinfo`) |
-| VFS | Working | CPIO `newc` initramfs, canonical absolute paths, refcounted handles with shared offsets, pipes, `poll`/`ppoll`/level-triggered `epoll` |
-| NPKFS | Bounded | Fixed-region filesystem on ATA PIO, mounted at `/persist`: create, read, write, truncate, append, `fsync`/`sync` |
-| `/proc` | Basic | Process, thread and memory information |
-| PCI | Basic | Config-mechanism #1 enumeration with vendor, class and BAR metadata |
-| Device Manager | Basic | Device and driver registry, category and model lookup from a `/ddc.json` catalog |
-| USB | Bounded | xHCI (polling) root-port enumeration, descriptor parsing, HID boot keyboard with press/release events |
-| ACPI | Working | RSDT/XSDT, FADT/DSDT `_S5_`, MADT/IOAPIC, SCI, PM1 soft power-off |
-| SMP | Bring-up | Limine MP discovery and AP startup (tested with `-smp 2`). APs sit in a safe idle loop; all scheduling happens on the BSP. |
-| Shell | Bounded | Ring-3 shell with child processes, background jobs, `-c`, scripts and built-ins (see below) |
+| Boot | Çalışıyor | Limine ile BIOS CD ve UEFI CD boot; higher-half ELF yükleme |
+| GOP/TTY | Çalışıyor | 1024×768×32 hedefi, 10×16 kalın bitmap font, 2× hücre ölçeği, satır tabanlı blocking TTY `read(0)`, raw/poll girdi |
+| VGA ve log | Çalışıyor | VGA text fallback, GOP konsolu, COM1 seri log, panic handler |
+| GDT/IDT/TSS | Çalışıyor | Ring 0/Ring 3 descriptor'ları, TSS/RSP0, IST, 256 IDT gate'i |
+| Kesme ve timer | Çalışıyor | PIC remap, IRQ1 klavye, IRQ12 PS/2 fare, IRQ0 PIT 100 Hz, GPR'leri tam saklayan preemption frame'i |
+| PMM/VMM | Çalışıyor | Refcount'lu 4 KiB PMM, root-aware 4 seviyeli paging, user-range ve copyin/copyout |
+| Kernel heap | Çalışıyor | `kmalloc`, `kcalloc`, `kfree`; geçersiz ve double-free kontrolleri |
+| ELF64 | Çalışıyor | ET_EXEC/ET_DYN, sınır ve çakışma doğrulaması, W^X, NX, rollback; sınırlı `PT_INTERP`/`PT_DYNAMIC` handoff ve auxv |
+| Process/scheduler | Çalışıyor (BSP) | PID/TID/TGID, kernel stack, gerçek context switch, timer tabanlı preemption; sınırlı `clone` ve `exit_group` |
+| VMA/mmap | Çalışıyor | Anonymous ve file-backed `mmap`, initramfs lazy fault, sınırlı shared/device mapping, `munmap`, `mprotect`, `brk`, stack growth |
+| Fork/COW | Çalışıyor | `fork`, düşük yarı adres alanı kopyası, copy-on-write |
+| Exit/wait | Çalışıyor | Zombie süreç, `wait4`/waitpid, adres alanı/VMA/FD/stack temizliği |
+| VFS/initramfs | Çalışıyor | CPIO `newc`, sınırlı dizin hiyerarşisi, refcount'lu open handle, paylaşımlı offset, pipe, `poll`/`ppoll`/level-triggered `epoll` |
+| Persistent NPKFS | Sınırlı | `/persist`; AHCI DMA tercihli, ATA PIO yedekli; create/read/write/truncate/append, flush, checksum; veri journaling ve güç kesintisi garantisi yok |
+| `/proc` | Temel | Süreç/thread/bellek bilgisi; `/proc/netinfo` salt okunur NIC ve ağ durumu |
+| AHCI | Temel | Tek port SATA DMA; LBA28 sınırı; ATAPI/NCQ yok |
+| xHCI / USB HID | Sınırlı | Boot protokollü klavye; 12 Aralık itibarıyla boot protokollü fare sürücüsü ve 13 Aralık itibarıyla `USB_DEBUG=1` durum panosu dosyaları mevcut (bkz. 6. bölüm) |
+| SMP | Hazırlık | Limine MP ile `-smp 2` altında 2 CPU online; AP'ler idle döngüsünde; per-CPU run queue, IPI/APIC timer ve migration yok |
+| Ağ | **Aşama 1.1–1.5 tamamlandı (sınırlı)** | QEMU e1000 → netdev → lwIP 2.1.3 (`NO_SYS=1`, tek worker); DHCP, ARP/ICMP, DNS, TCP/HTTP, Ring-3 IPv4 TCP/UDP socket ABI, `/bin/curl.elf` ile açık HTTP. HTTPS/TLS yok. RTL8168B yalnız XID tanıma. |
+| Klavye/girdi | Çalışıyor | PS/2 set-1 Türkçe Q ve USB HID boot klavye; AltGr ile Euro; yapılandırılmış tuş ve fare olayları |
+| Userland shell | Sınırlı | `/bin/bash.elf` ring 3'te; minimal freestanding libc; satır düzenleyici; sınırlı built-in komutlar; harici `.elf` çalıştırma; `-c` ve script modu |
+| PCI | Temel | Config mechanism #1 ile bus/device/function keşfi; sürücü eşleştirme Device Manager üzerinden |
+| ACPI | Çalışıyor | RSDT/XSDT, FADT/DSDT `_S5_`, MADT/IOAPIC SCI, PM1 soft-off |
+| Linux ABI | Kademeli | Desteklenmeyen syscall'lar `-ENOSYS`; desteklenen yollar aşağıda |
 
-## Technical overview
+## Bu dönemdeki değişiklikler (10–13 Aralık 2026)
 
-### Boot and architecture
+Bu bölüm, arşivdeki kaynak ağacına bakılarak hazırlanmıştır. Arşivde `.git` geçmişi yoktur; değişiklikler `agent.md` (çalışma günlüğü), `docs/`, `TODO.md`, dosya zaman damgaları ve kaynak dosyalarının kendisinden çıkarılmıştır. Satır sayıları ve dosya listesi bu incelemeye dayanır.
 
-The kernel is built with Clang and LLD for `x86_64-unknown-none-elf`: `-ffreestanding`, `-mcmodel=kernel`, `-mno-red-zone`, SSE/MMX/x87 disabled, `-Werror`. Interrupt handlers cannot preserve the SysV red zone, which is why it is off.
+### 1. Scheduler ve bağlam geçişi düzeltmeleri (10 Aralık)
 
-- **Entry:** `arch/x86_64/entry.asm` provides the `SYSCALL` entry (`SWAPGS`, switch to the per-thread kernel stack, return through `IRETQ`) and the PIT wrapper that saves all 15 GPRs. Timer frames and syscall frames are never mixed inside the scheduler.
-- **Privilege separation:** separate ring-0 and ring-3 selectors, a TSS for RSP0 and IST stacks, and a separate kernel stack for every thread.
-- **Boot handoff:** Limine requests (`boot/limine_requests.c`) supply the memory map, framebuffer, RSDP, MP info and the initramfs module.
-- **Address spaces:** each new space inherits only the kernel's upper-half PML4 entries. User mappings live in private page-table branches, and supervisor intermediate entries are never later promoted to user-accessible, so user-driven permission widening is not possible through the page tables.
+- **`arch/x86_64/entry.asm`:** `context_restore` ve `context_switch`, kaydedilen RIP'e doğrudan atlar ve RSP'yi çağrı sonrası konuma getirir. Askıda kalan continuation'ın dönüş adresi slot'una bağımlılık kaldırıldı. `context_save` dışa aktarıldı.
+- **`src/proc/process.c`:** `scheduler_preempt()` içindeki deneysel Ring-3 syscall continuation `context_save` yolu kaldırıldı. Kaydedilen kullanıcı çerçevesinin CS değerini teşhis eden tek seferlik kayıt eklendi.
+- **`src/arch/timer.c`:** `timer_sleep_ticks()` bekleme sırasında scheduler'ın bekleyen durumunu kontrol eder ve güvenli bir kernel çağrı sınırında `scheduler_yield()` çağırır.
+- **`src/arch/irq.c`:** `restore_interrupt_frame` denemesi erken `#GP` verdiği için geri alındı; mevcut kaynakta yoktur.
+- **Sonuç:** Build, `make test-bash-qemu`, `make test-usb-qemu` ve `make test-ahci-qemu` geçti. Kanıtlar: `docs/yield-context-*.log`, `docs/worker-selection-*.log`.
 
-### Memory
+Scheduler düzeltmelerinden sonra bulunan bir sorun da kaydedilmiştir: Ring-3 syscall continuation'ı ile user-to-user yield arasında eksik bir continuation kaydı vardı; `timer_sleep_ticks()` içindeki güvenli yield sınırı bunu çözdü.
 
-Anonymous `mmap` first reserves only a VMA. The page fault handler allocates the physical page on first touch. `mprotect` splits VMAs at region boundaries, updates PTEs and the TLB, and keeps W^X. `fork` clones the low-half address space and marks writable pages copy-on-write, so only the written page is copied. Initramfs files can be mapped privately as lazy, immutable file-backed pages. Shared-memory objects (an NPK extension) make physical pages visible to several processes through `MAP_SHARED`.
+### 2. Ağ yığını: Aşama 1.1–1.5
 
-### Processes, signals and faults
+Ağ çalışması sırasında üç mimari karar kullanıcı tarafından onaylanmıştır (`docs/net-stack-design.md`):
 
-Each process owns its CR3, VMA list, FD table and kernel stack. `exit` leaves a zombie; `wait4` returns the status and then releases the VMAs, page tables, FDs and stack in a safe order. A parent blocked in `wait4` has its syscall frame preserved and gets the result written into it on wakeup.
+1. lwIP `NO_SYS=1` raw API üzerinde çalışır; tüm lwIP ve PCB erişimi tek bir ağ worker'ındadır.
+2. e1000 sürücüsü `ahci.c` örüntüsündeki `devmgr_register_driver` eşleştirmesine taşındı.
+3. lwIP iç invariant ihlalleri panic olarak kalır; güvenilmeyen ağ girdisinin tetikleyebildiği durumlar düşürülüp sayaçlanır. `third_party/lwip` değiştirilmedi.
 
-User CPU exceptions never go straight to a kernel panic. Valid lazy allocation, stack growth and COW faults are resolved. Anything else becomes the matching Linux signal, is delivered through a user signal frame if a handler is registered, and otherwise terminates only that process. Faults raised inside the kernel still end in the panic path.
+| Aşama | Ne eklendi | Doğrulama |
+|---|---|---|
+| 1.1 | e1000 RX/TX polling → `netdev` → lwIP. ICMP raw callback'indeki hata düzeltildi: callback paketi IPv4 başlığıyla aldığı hâlde ICMP alanlarını başlıktan okuyordu; artık IHL'ye göre doğru offset kullanılır. `netstack_ping_once()` beklerken her turda `netdev_poll_all()` ve `netstack_poll()` çağrılır. | `make test-net-qemu` PASS: DHCP bound, gateway ARP, ICMP round-trip, `ping_success`, pozitif RX/TX sayaçları. Kanıt: `docs/network-qemu-20261210-191837.*` |
+| 1.2 | Çekirdek içi DNS: `netstack_dns_resolve()` (`dns_gethostbyname()`, en çok 300 tick). DHCP option 6 (`10.0.2.3`) lwIP DNS tablosuna yazılır ve doğrulanır. Boot self-test `example.com` çözer. | PASS: `dns_success: example.com=104.20.23.154`, UDP/53 sorgu-yanıt eşleşmesi. Kanıt: `docs/netstack-dns-net-qemu.log` |
+| 1.3 | Çekirdek içi TCP/HTTP probe: `netstack_tcp_http_probe()`, lwIP raw TCP API; RX en çok 1024 byte, status line 128 byte, timeout 1000 tick. | PASS: `tcp_http_success: HTTP/1.1 200 OK`; tek TCP/80 el sıkışması. Kanıt: `docs/netstack-tcp-net-qemu.log` |
+| 1.4 | Ring-3 IPv4 socket ABI (bkz. aşağıdaki tablo). 16 socket slot'u, sabit RX/TX ring buffer, socket durum kilidi; socket FD'leri ortak VFS open-handle modeline bağlı; `poll`/`epoll` readiness yolları. Kullanıcı tamponları `copyin`/`copyout` ile işlenir. | PASS, 25/25 kontrol: Ring-3 `socket → connect → write → read` ile HTTP 200 userspace'e kopyalandı; UDP DNS PCAP'te eşleşti. Kanıt: `docs/stage1.4-net-qemu.log` |
+| 1.5 | `/bin/curl.elf` (`user/curl.c`, `user/curl_start.asm`). Bash'in harici ELF yolu `curl http://example.com/` komutunu çalıştırır. En çok 16 KiB yanıt stdout'a yazılır. HTTPS ve desteklenmeyen şemalar hata mesajı ve sıfır olmayan çıkış koduyla reddedilir. | PASS: `Example Domain` gövdesi FD 1'e yazıldı; HTTPS denemesi exit 1 ile sonlandı; strict ağ kapısı 40 frame. Kanıt: `docs/stage1.5-test-bash-qemu.log` |
 
-### Syscalls
+**Socket syscall'ları** (`include/npk/syscall.h` ile doğrulandı):
 
-Numbers and registers follow Linux x86_64 (`RAX`; `RDI, RSI, RDX, R10, R8, R9`). Pointers are validated and moved with copyin/copyout. Unsupported numbers return `-ENOSYS`. The full table with per-call limits is in [`docs/syscalls.md`](docs/syscalls.md); the ABI contract is in [`docs/user-abi.md`](docs/user-abi.md).
+| Numara | Syscall | Kapsam |
+|---|---|---|
+| 41 | `socket` | Yalnız IPv4; TCP stream ve UDP datagram |
+| 42 | `connect` | İstemci tarafı; server API'si (`bind`/`listen`/`accept`) yok |
+| 44 | `sendto` | Kernel-owned bounded tampon üzerinden |
+| 45 | `recvfrom` | Veri gelene kadar yield/sleep; `O_NONBLOCK` ile `-EAGAIN` |
 
-| Family | Implemented |
-|---|---|
-| Files and metadata | `read`, `write`, `open`, `openat` (`AT_FDCWD`), `close`, `stat`, `fstat`, `lseek`, `getdents64`, `getcwd`, `chdir`, `readlink`, `fsync`, `fdatasync`, `sync` |
-| Process and threads | `getpid`, `gettid`, `fork`, `clone` (bounded), `execve`, `exit`, `exit_group`, `wait4`, `set_tid_address`, `futex` |
-| Memory and TLS | `mmap`, `munmap`, `mprotect`, `brk`, `arch_prctl` (per-thread FS/GS base) |
-| I/O multiplexing | `readv`, `writev`, `pipe`, `dup`, `dup2`, `fcntl`, `poll`, `ppoll`, `epoll_create1`/`ctl`/`wait`, `sched_yield`, TTY `ioctl` (`TCGETS`/`TCSETS*`) |
-| Signals | `rt_sigaction`, `rt_sigprocmask`, `rt_sigreturn`, `kill`, `tgkill`, `rt_sigqueueinfo`, `rt_tgsigqueueinfo` |
-| Time and system | `clock_gettime`, `nanosleep`, `uname` |
-| NPK extensions (0x400+) | Shared-memory objects, display info/claim/map/release, structured input read, parent/child FD transfer |
+`user/libc/netdb.c` içindeki `gethostbyname()` ve `user/libc` içindeki `socket`/`connect`/`send`/`recv` sarmalayıcıları bu ABI'yi kullanır. `setsockopt`/`getsockopt` güvenli `-ENOPROTOOPT` stub'larıdır.
 
-Pipes are bounded ring buffers: an empty pipe returns `-EAGAIN` and a write with no readers returns `-EPIPE`. Blocking pipe wait queues, `select` and edge-triggered epoll are not implemented.
+**Ağ sınırları:** AF_UNIX/IPv6 yok; HTTPS/TLS yok; yönlendirme, proxy, chunked transfer decoding ve genel curl seçenekleri yok. Tüm kanıtlar QEMU user-mode ağında alındı; fiziksel e1000, RTL8168B veya RTL8111B üzerinde test yapılmadı.
 
-### Filesystems and storage
+**Önceki FAIL kaydı:** `docs/network-stage-1.1-report.md` 1.1 aşamasının ilk denemelerinde FAIL durumunu kaydeder. Bu rapor tarihsel bir anlık görüntüdür; ICMP callback düzeltmesinden sonra 1.1 PASS oldu.
 
-The VFS has two backends behind one API: the read-only initramfs (CPIO `newc`, bounded directory hierarchy) and NPKFS under `/persist`. NPKFS is a small fixed-region filesystem on ATA PIO with 64 inodes and up to 128 direct sectors per file. Metadata has two slots, each with a CRC32, a generation counter and a transaction marker, so an interrupted metadata write falls back to the last valid slot. File data has no checksum and there is no journal, so this is **not** crash-consistent storage. The recovery tests corrupt on-disk metadata; they do not inject real power loss.
+### 3. Kullanıcı alanı
 
-### Display, input and USB
+- **`user/curl.c` (129 satır):** URL host/path/port sınırları, port taşma kontrolü, CR/LF reddi, 1280 byte istek tamponu, 16 KiB yanıt tamponu, tüm hata yollarında socket kapatma.
+- **`user/bash.c` (693 satır):** Harici ELF yürütme yolu `/bin/curl.elf` ile birlikte genişletildi; `-c` ve script modu korunuyor.
+- **`user/libc/netdb.c` (85 satır, 11 Aralık):** `gethostbyname()` sarmalayıcısı.
+- **`tools/make_initramfs.py` (62 satır):** `/bin/curl.elf`ı initramfs'e paketler; `NPK_NETPROBE=1` ile `netprobe.elf` de eklenir.
+- **`tests/netprobe.c`, `tests/netprobe_start.asm`:** Yalnız ağ testleri için; varsayılan build'e girmez.
 
-The kernel gives userspace one framebuffer lease at a time. It maps only the kernel-controlled GOP range and revokes the lease on release or process exit. Arbitrary physical mappings are rejected. Keyboard and mouse events go into a bounded structured queue, and a separate text queue feeds the TTY.
+### 4. Derleme sistemi ve test kapıları (`Makefile`, 12 Aralık)
 
-The Device Manager registers PCI and USB devices and resolves their category (`bus + class + subclass + protocol`) and model (`VID:PID`) from `/ddc.json`, which is packed into the initramfs from `user/ddc.json`. The xHCI driver runs in polling mode. It addresses root-port devices, reads device and configuration descriptors, validates the HID interface, issues Configure Endpoint and `SET_CONFIGURATION`, selects boot protocol, and decodes interrupt-IN reports into key press and release events. USB HID and PS/2 share one Turkish Q layout (Shift number row, AltGr+E for `€`).
+Makefile değişkenleri:
 
-### Userspace shell
+| Değişken | Varsayılan | Anlamı |
+|---|---:|---|
+| `NPK_ENABLE_USER_SHELL` | `1` | `/bin/bash.elf` ring 3'te başlar |
+| `NPK_ENABLE_USER_DEMO` | `0` | Eski smoke payload'ı |
+| `NPK_NET_BOOT_SELFTEST` | `0` | Açılırsa boot'ta ping, DNS ve TCP/HTTP self-test çalışır |
+| `NPK_NETPROBE` | `0` | `netprobe.elf` initramfs'e eklenir |
 
-On a normal boot the kernel prepares the framebuffer as a terminal and starts `/bin/bash.elf` in ring 3. The shell is a small freestanding program built on the in-tree mini libc (`user/libc`). It is **not** GNU Bash.
+`make test-net-qemu` akışı: `make clean` → self-test açık build → `tests/qemu_net_smoke.py` → `make clean` → varsayılan build. Böylece kapı sonrasında her zaman temiz varsayılan bir ağaç kalır. Python kapısı DHCP DORA, ARP, ICMP, DNS, TCP el sıkışması, HTTP yükü ve PCAP doğrulamasını yapar (`tests/qemu_net_smoke.py`, 418 satır).
 
-- **Input:** the shell puts the TTY into raw mode, does its own line editing (including UTF-8 backspace), and blinks an underscore cursor.
-- **Built-ins:** `help echo clear pwd cd ls cat head wc stat touch cp uname free ps whoami true false exit exec jobs wait`.
-- **External programs:** any `/bin/<name>.elf` (or a path) runs as a child process through `fork`, `execve` and `waitpid`. A trailing `&` runs it in the background; `jobs` lists background children and `wait` waits for all of them.
-- **Non-interactive modes:** `bash -c 'cmd'` and `bash script`. Scripts run one command per line, with `;` and `&` separators and `#` comments.
-- **Writable paths:** only `/persist`.
-- **Not supported:** pipelines, redirection, globbing, variables and expansion, `mkdir`/`rm`/`mv`, and job control.
+Ana test hedefleri: `test-netdev` (59 kontrol), `test-device-manager` (12/12), `test-elf-corpus` (38 vaka), `test-user-libc`, `test-bash-qemu`, `test-usb-qemu`, `test-ahci-qemu`, `test-net-qemu`.
 
-## Verification
+### 5. Belge güncellemeleri
 
-Every gate below passes on the last recorded run. All of this is **QEMU evidence only**; none of it is a physical-hardware result.
+- **Yeni:** `docs/net-stack-design.md` (ağ mimarisi, sabit sınırlar, eşzamanlılık), `docs/network-pcap-summary-20261210.md`, `docs/network-stack-research.md`, `docs/network-smp-research.md`.
+- **Güncellenen:** `docs/verification.md` (10 Aralık ağ bölümleri), `docs/user-abi.md`, `docs/syscalls.md`, `docs/v0.3-audit.md`, `TODO.md`, `agent.md`.
+- **Tarihsel kayıt:** `docs/network-stage-1.1-report.md`.
 
-| Gate | What it covers |
-|---|---|
-| `make check` | Clean build, ELF headers and sections of the kernel |
-| `make test-elf-corpus` | 38 adversarial ELF images against the loader validator (38/38 handled correctly) |
-| `make test-device-manager` | Device Manager and DDC host suite (12/12) |
-| `make test-usb-keyboard` | HID boot-report decoder host suite (19/19) |
-| `make test-user-libc` | Host tests for the mini libc |
-| `make test-usb-qemu` | q35 + `qemu-xhci` + `usb-kbd`: enumeration, driver bind, QMP key injection across a 16-TRB ring wrap |
-| `make test-bash-qemu` | `-M pc -smp 2` with an IDE disk and USB keyboard: boots the ring-3 shell, types Turkish Q symbols, runs built-ins, `bash -c`, a script, a foreground and a background child, then `jobs`/`wait`, `/persist` file operations, a cursor blink check and a check that file names reached the disk image |
+Ağ sınırları (`docs/net-stack-design.md`): en çok 8 netdev, 1518 byte Ethernet frame, 1500 byte MTU, e1000 için 16/16 RX/TX descriptor, lwIP heap 64 KiB, 24 pbuf, 8 UDP PCB, 8 TCP PCB, 32 TCP segment, 16 timeout kaydı.
 
-The raw logs are in [`docs/`](docs/); [`docs/verification.md`](docs/verification.md) is the full record. Some entries in that file predate the shell and still say child execution is `exec`-only. For current behavior, trust this README and `user/bash.c`.
+### 6. 11–13 Aralık: günlüğe geçirilmemiş değişiklikler
 
-## Build and run
+`agent.md`, `TODO.md` ve `docs/verification.md` bu tarihlerdeki değişiklikleri kaydetmemiştir. Aşağıdaki liste yalnızca dosya zaman damgaları ve dosya başlıklarından çıkarılmıştır; içerik ayrıntılı olarak doğrulanmadı.
 
-On Ubuntu or Debian you need `clang`, `lld`, `nasm`, `qemu-system-x86`, `xorriso`, `mtools`, `git`, `make`, `binutils` and `python3`. The build clones Limine's `v9.x-binary` branch into `build/limine`, so it needs network access the first time.
+| Tarih | Dosya | Görünen amaç |
+|---|---|---|
+| 11 Dec | `src/drivers/gop.c` | Framebuffer sürücüsü değişikliği |
+| 11 Dec | `src/drivers/r8169.c` | RTL8168/8111 XID tanıma sürücüsü |
+| 11 Dec | `src/device/device_manager.c`, `include/npk/device_manager.h` | Device Manager değişikliği |
+| 11 Dec | `user/libc/netdb.c` | `gethostbyname()` sarmalayıcısı (Aşama 1.4 ile uyumlu) |
+| 11 Dec | `npkerneltree.txt` | Ağaç dökümü (51 KB) |
+| 12 Dec | `src/log.c`, `src/console.c`, `include/npk/console.h` | Log ve konsol değişiklikleri |
+| 12 Dec | `src/drivers/mouse.c` | PS/2 fare sürücüsü değişikliği |
+| 12 Dec | `src/drivers/usb_generic_mouse.c` (323 satır), `include/npk/usb_generic_mouse.h` | USB HID boot fare sürücüsü |
+| 12 Dec | `include/npk/usb_generic_keyboard.h` | USB klavye durum yapısı |
+| 12 Dec | `Makefile` | Derleme değişikliği (içeriği ayrıca doğrulanmadı) |
+| 12 Dec | `dns.pcap`, `nplogs.txt` | Yakalama ve seri log dosyaları (kök dizinde) |
+| 13 Dec | `src/drivers/usb_generic_keyboard.c`, `src/drivers/usb.c`, `include/npk/usb.h`, `src/drivers/xhci.c` | USB/xHCI değişiklikleri |
+| 13 Dec | `src/drivers/usb_status.c` (410 satır), `include/npk/usb_status.h` | `USB_DEBUG=1` ile etkin USB durum panosu; GOP üzerinde sabit satırlar |
+| 13 Dec | `src/kernel.c` | Açılışta `console_clear()` ve `usb_status_init()` çağrıları; konsol log çıkışı kapatılıyor |
 
-```bash
-make clean
-make -j2 all disk       # kernel, initramfs, ISO and a 32 MiB raw disk image
-make check
-make run                # QEMU q35, serial on stdio
-make run-uefi           # OVMF; override with OVMF_CODE=/path/to/OVMF_CODE.fd
-make run-disk           # attaches the raw disk over IDE
-make debug              # QEMU paused with a GDB stub on :1234
+Bu değişiklikler için doğrulama kaydı (QEMU logu veya test sonucu) arşivde yoktur. Üzerlerinde test yapılana kadar durumları "belirsiz" kabul edilmelidir.
 
-make test-elf-corpus test-device-manager test-usb-keyboard test-user-libc
-make test-usb-qemu test-bash-qemu
-```
-
-Build switches: `NPK_ENABLE_USER_SHELL=0` stops the kernel from launching the shell; `NPK_ENABLE_USER_DEMO` (default `0`) enables the legacy smoke payload.
-
-QEMU's serial output is the most reliable channel for kernel logs. **Persistence note:** the ATA PIO driver only finds a disk on the legacy `-M pc` machine with an IDE drive, which is what `test-bash-qemu` uses. On Q35 the primary IDE device is not presented, so the kernel reports `persistent NPKFS unavailable` and continues without `/persist`. This is a controlled warning, not a panic.
-
-## Repository layout
+## Dizin yapısı
 
 ```text
-├── Makefile, linker.ld, limine.conf
-├── arch/x86_64/       # entry.asm: SYSCALL entry, interrupt wrappers
-├── boot/              # Limine requests and boot handoff
-├── include/npk/       # Kernel-internal headers; user_abi.h is the user-facing ABI
+npkernel/
+├── Makefile
+├── README.md
+├── LICENSE              # MIT
+├── TODO.md              # Kernel kapsamı kontrol listesi
+├── agent.md             # Aşama bazlı çalışma günlüğü (Türkçe)
+├── nplogs.txt           # Seri boot logu (örnek çıktı; değişiklik günlüğü değildir)
+├── npkerneltree.txt     # Kaynak ağacı dökümü
+├── linker.ld
+├── limine.conf
+├── arch/x86_64/         # entry.asm: giriş, syscall, context switch, kesme stub'ları
+├── boot/                # Limine istekleri ve boot handoff
+├── include/npk/         # Kernel genel arayüzleri (netstack.h, netdev.h, socket, usb_*, ...)
 ├── src/
-│   ├── arch/          # GDT, IDT, IRQ, PIT
-│   ├── device/        # Device Manager and DDC catalog parser
-│   ├── drivers/       # GOP, VGA, font, PS/2, PCI, ATA, USB core, xHCI, USB HID keyboard
-│   ├── exec/          # ELF64 loader
-│   ├── fs/            # VFS (initramfs + NPKFS) and /proc
-│   ├── memory/        # PMM, VMM, VMAs/COW, heap
-│   ├── proc/          # Processes, threads, scheduler, signals
-│   ├── syscall/       # Syscall dispatcher
-│   └── acpi.c, smp.c, console.c, log.c, panic.c, kernel.c
-├── user/              # Shell, mini libc and headers, sample ELFs, ddc.json
-├── initramfs/         # Files packed into the initramfs
-├── tests/             # Host test suites and QEMU/QMP smoke tests
-├── tools/             # Initramfs, font and adversarial-ELF generators
-└── docs/              # Design notes, audits and raw verification logs
+│   ├── arch/            # PIC, IDT, GDT, timer, IRQ
+│   ├── drivers/         # TTY/GOP, VGA, klavye, PS/2 fare, PCI, AHCI, e1000, r8169, xHCI, USB HID
+│   ├── device/          # Device Manager ve cihaz kataloğu
+│   ├── exec/            # Güvenli ELF64 yükleyici
+│   ├── fs/              # CPIO VFS, NPKFS, /proc
+│   ├── memory/          # PMM, VMM, VMA, COW, heap
+│   ├── net/             # netdev, netstack (lwIP worker), socket, lwip_port
+│   ├── proc/            # Süreç, thread ve scheduler
+│   ├── syscall/         # Linux x86_64 uyumlu dispatcher
+│   ├── console.c, log.c, panic.c, kernel.c
+├── third_party/lwip/    # lwIP 2.1.3 (değiştirilmedi)
+├── user/                # bash.c, curl.c, mmap/fork/hello örnekleri, freestanding libc
+├── initramfs/           # Initramfs'e eklenen dosyalar
+├── tests/               # Host testleri ve QEMU smoke betikleri (Python)
+├── tools/               # make_initramfs.py ve yardımcılar
+├── docs/                # Tasarım, ABI, doğrulama kayıtları ve QEMU logları
+└── build/               # Üretilen ELF, ISO, sembol ve test çıktıları (limine git deposu içerir)
 ```
 
-Design documents worth reading first: [`docs/syscalls.md`](docs/syscalls.md), [`docs/user-abi.md`](docs/user-abi.md), [`docs/kernel-completion-plan.md`](docs/kernel-completion-plan.md), [`docs/device-manager.md`](docs/device-manager.md) and [`docs/usb-xhci-design.md`](docs/usb-xhci-design.md). [`docs/security-audit.md`](docs/security-audit.md) is a historical snapshot, so its "missing" items are outdated. [`TODO.md`](TODO.md) tracks open work (written in Turkish), and [`agent.md`](agent.md) is a hand-off note for contributors.
+## Derleme ve çalıştırma
 
-## Known limitations
+Ubuntu/Debian üzerinde `gcc`, `clang`, `lld`, `nasm`, `qemu-system-x86`, `xorriso`, `mtools`, `git`, `make`, `binutils` ve `python3` gereklidir. Limine, derleme sırasında `build/limine` altına alınır.
 
-- **SMP:** application processors come online but only idle. There is no per-CPU run queue, IPI or APIC timer routing, and the global tables are not designed for parallel execution.
-- **Threads and runtimes:** `clone` supports a bounded flag set. Robust futex lists, PI, requeue and bitset futexes are missing, so full pthread and Rust-std behavior is not guaranteed. A real musl or glibc static binary has not been smoke-tested yet.
-- **Dynamic linking:** the kernel validates and maps `PT_INTERP` and sets up auxv. A userspace `ld.so` must do `DT_NEEDED`, symbol resolution and relocation, and none is shipped here.
-- **Signals:** `rt_sigtimedwait` and full nested realtime frame semantics are missing.
-- **I/O:** no blocking pipe wait queues, `select` or edge-triggered epoll. Time APIs are limited (`gettimeofday`, `times` and `clock_nanosleep` are absent).
-- **Storage:** ATA PIO only, with no AHCI, NVMe or DMA/IOMMU. NPKFS is flat and fixed-size, has no directory tree, no data checksum or journal, and no real power-loss crash recovery.
-- **USB:** the xHCI driver polls and supports HID boot keyboards only. There are no hubs, hotplug, unbind, multi-interface devices, SuperSpeed companion descriptors or report-protocol HID. USB mouse is not handled (PS/2 mouse is).
-- **Hardware:** everything is tested under QEMU. Real-hardware behavior is unknown.
-- **Networking, audio, Unix sockets, `eventfd`/`signalfd`:** not started.
-- **Version string:** `uname` still reports release `0.2.0-dev`, which does not match the project version below.
+```bash
+cd npkernel
+make clean
+make -j2 all disk        # ISO ve kalıcı disk imajı
+make check               # Host tarafı kernel derleme kontrolü
+make run                 # SeaBIOS / legacy PC
+make run-uefi            # OVMF / UEFI (OVMF yolu Makefile'da /usr/share/OVMF/OVMF_CODE_4M.fd)
+make debug
+```
 
-## History
+Ağ kapısı ve regresyon testleri:
 
-NPKernel started in 2025 and first appeared on GitHub as v0.4 in mid-2026, after earlier private versions such as v0.1. The current tree is an intermediate v0.8 that still receives small fixes ahead of a proper release.
+```bash
+make test-net-qemu       # DHCP, ARP, ICMP, DNS, TCP/HTTP, socket ve PCAP kapısı
+make test-bash-qemu      # Shell, curl HTTP pozitif ve HTTPS negatif testi
+make test-usb-qemu       # USB HID klavye (QMP tuş enjeksiyonu)
+make test-ahci-qemu      # AHCI ve NPKFS
+make test-netdev test-device-manager test-elf-corpus test-user-libc
+```
 
-Milestones: v0.3 userspace foundations (process lifecycle, COW, signals, five audit fixes), v0.4 kernel platform gate (PCI, PS/2 mouse, shared memory, display lease, persistent NPKFS, SMP bring-up), then USB HID input through xHCI, the Device Manager, and the ring-3 shell with child processes, background jobs, `-c` and script mode.
+Varsayılan build `/bin/bash.elf` ile açılır. Shell'i kapatmak için `make NPK_ENABLE_USER_SHELL=0` kullanın. Ağ self-test'i için `make NPK_NET_BOOT_SELFTEST=1`. Doğrulama için QEMU seri çıktısı en güvenilir kanaldır.
 
-NOTE: Although the code was written with the help of artificial intelligence models and agents, the architectural planning, vision, concepts, and development steps belong entirely to the PROJECT OWNER.
+## Ring-3 shell
 
-## License and credits
+Normal boot, Limine'in GOP framebuffer'ını siyah bir terminal yüzeyi olarak hazırlar ve `/bin/bash.elf`'i ring 3'te başlatır. Shell proje içi freestanding başlıkları ve `user/libc` runtime'ını kullanır; FD 0 raw/poll girdi, FD 1/2 stdout/stderr'dir. Backspace ve Türkçe UTF-8 echo desteklenir.
 
-NPKernel is released under the [MIT License](LICENSE). It is maintained by 7YokKi and shared on behalf of No PRoblem.
+Yerleşik komutlar: `help`, `echo`, `clear`, `pwd`, `cd`, `ls`, `cat`, `head`, `wc`, `stat`, `touch`, `cp`, `uname`, `free`, `ps`, `whoami`, `true`, `false`, `exit`, `exec`, `jobs`, `wait`.
 
-Boot protocol: [Limine](https://github.com/limine-bootloader/limine). Specifications used: [Linux x86_64 entry](https://www.kernel.org/doc/html/latest/arch/x86/entry_64.html), [System V ABI / ELF](https://refspecs.linuxfoundation.org/elf/gabi4+/contents.html), [UEFI](https://uefi.org/specifications), [ACPI](https://uefi.org/htmlspecs/ACPI_Spec_6_4_html/04_ACPI_Hardware_Specification/ACPI_Hardware_Specification.html), Intel xHCI 1.2 and USB-IF HID 1.11.
+Harici `/bin/*.elf` komutları child süreç olarak çalışır; `curl http://example.com/` açık HTTP GET yapar. Yazılabilir dosyalar `/persist` ile sınırlıdır. GNU Bash uyumluluğu, pipeline ve globbing yoktur.
+
+## Desteklenen syscall yolları
+
+Linux x86_64 ABI'de syscall numarası `RAX`, argümanlar `RDI, RSI, RDX, R10, R8, R9` üzerinden gelir. Tam liste ve sınırlar için [docs/syscalls.md](docs/syscalls.md) ve [docs/user-abi.md](docs/user-abi.md).
+
+| Aile | Uygulanan yollar |
+|---|---|
+| Dosya ve metadata | `read`, `write`, `open`, `openat(AT_FDCWD)`, `close`, `fstat`, `stat`, `lseek`, `getdents64`, `getcwd`, `chdir`, `readlink`, `fsync`, `fdatasync`, `sync` |
+| Süreç/IPC | `getpid`, `gettid`, `fork`, `execve`, `exit`, `exit_group`, `set_tid_address`, `wait4`, sınırlı `clone`, `futex` (WAIT/WAKE, timeout, EINTR) |
+| Bellek ve TLS | `mmap`, `munmap`, `mprotect`, `brk`, `arch_prctl`; lazy allocation, COW, W^X, per-thread FS/GS |
+| I/O | `readv`, `writev`, `pipe`, `dup`, `dup2`, `fcntl`, `sched_yield`, `poll`, `ppoll`, `epoll` (level-triggered), TTY `ioctl` |
+| Sinyal | `rt_sigaction`, `rt_sigprocmask`, `kill`, `tgkill`, `rt_sigqueueinfo`, `rt_tgsigqueueinfo`, `SA_SIGINFO`, `rt_sigreturn` |
+| Ağ | `socket` (41), `connect` (42), `sendto` (44), `recvfrom` (45) |
+| Zaman ve sistem | `clock_gettime`, `nanosleep`, `uname`, `/proc` yolları |
+
+Desteklenmeyen syscall'lar `-ENOSYS` döndürür. Geçersiz kullanıcı adresleri `-EFAULT` ile reddedilir.
+
+## Mimari ve ABI kararları
+
+- Kernel C kaynakları `--target=x86_64-unknown-none-elf`, `-ffreestanding`, `-fno-pie`, `-mno-red-zone`, `-fno-stack-protector`, `-mcmodel=kernel` ve SSE/MMX kapalı seçeneklerle derlenir. Kesmeler SysV red zone'ı koruyamadığı için red zone kullanılmaz.
+- Assembly NASM Intel sözdizimi kullanır.
+- GDT'de ring-0 ve ring-3 selector'ları ayrıdır; `SYSCALL` girişi `SWAPGS` ile kernel stack'e geçer; dönüş `IRETQ` ile yapılır.
+- Yeni kullanıcı adres alanları yalnızca kernel'in üst yarı PML4 dallarını devralır; kullanıcı low-half eşlemeleri özel page-table dallarında kurulur.
+- Kullanıcı kaynaklı CPU exception'ları kernel'i panic'e sürüklemez: lazy allocation, stack growth ve COW çözülür; çözülemeyenler ilgili süreci sinyal veya sonlandırma ile sonuçlandırır.
+- Ağ worker'ı dışında hiçbir kod lwIP yapılarına dokunmaz; `netstack_lock` tek yönlü bir kilit sırası kullanır.
+
+## Bilinen sınırlar
+
+- **Tam SMP yok:** AP'ler idle döngüsünde; scheduler yalnızca BSP'de çalışır. Per-CPU run queue, IPI/APIC timer ve migration yoktur.
+- **Ağ:** HTTPS/TLS, IPv6, server socket API'si, yönlendirme ve gerçek donanım testi yoktur.
+- **Dosya sistemi:** NPKFS veri journaling ve gerçek güç kesintisi tutarlılığı sağlamaz. Kalıcı dizin ağacı yoktur; dizin hiyerarşisi yalnızca salt okunur initramfs'te bounded çalışır.
+- **Thread runtime:** Robust list, PI/requeue/bitset futex'leri ve tam pthread/Rust runtime semantiği yoktur.
+- **Sinyal:** `rt_sigtimedwait`/sigwait ailesi ve iç içe (nested) signal frame yoktur.
+- **Dinamik ELF:** Kernel interpreter handoff yapar; `DT_NEEDED`, sembol çözümleme ve relocation userspace `ld.so` sorumluluğudur.
+- **USB:** Çok arayüzlü aygıtlar, hub, hotplug ve SuperSpeed yoktur. Yalnızca boot protokollü HID klavye ve fare yolu bulunur.
+- **Donanım:** Fiziksel e1000, RTL8168B/RTL8111B ve AHCI üzerinde ağ/depolama doğrulaması yapılmadı; kanıtlar QEMU'dadır.
+- **Girdi/grafik:** GPU, compositor protokolü, çoklu girdi yönlendirme ve hotplug yoktur.
+
+## Bilinen tutarsızlıklar ve belge bakımı
+
+Bu README yazılırken kaynaklardaki çelişkiler tespit edildi. Bunlar belgeleri düzeltmek için bir liste olarak tutuluyor:
+
+1. **`docs/v0.3-audit.md` eski:** Ağ satırı hâlâ "Socket ABI, DNS/TCP kullanımı ve gerçek NIC testi yok" diyor. Aşama 1.2–1.5 tamamlandığı için bu satır güncellenmeli; gerçek NIC testi hâlâ yok.
+2. **`docs/net-stack-design.md` birleştirme durumu:** Belge ağ dalının "Aşama 1.4 sonrası ana ağa birleştirileceğini" söylüyor. Arşivde `.git` olmadığından birleştirmenin yapılıp yapılmadığı doğrulanamadı.
+3. **`docs/syscalls.md`:** "Son kaynak kontrolü: 2026-12-10" yazıyor; 11–13 Aralık değişiklikleri (özellikle USB ve sürücü dosyaları) henüz yansıtılmadı.
+4. **`docs/network-stage-1.1-report.md`:** FAIL durumunu gösterir; bu tarihsel kayıt olarak kalabilir, ama `docs/verification.md` ile çelişmemesi için üstüne "güncel durum için verification.md" notu eklenmeli.
+5. **`agent.md` adı yanıltıcı:** Dosya bir agent talimatı değil, aşama bazlı çalışma günlüğüdür.
+6. **`nplogs.txt` adı yanıltıcı:** Bir seri boot logudur; değişiklik günlüğü değildir.
+7. **Kök dizindeki `dns.pcap`:** Yakalama dosyası `docs/` veya `build/` altına taşınmalı.
+8. **`build/` dizini:** Üretilen ISO, ELF ve test çıktılarını içerir; sürümlenmemeli. `build/limine` içinde ayrı bir `.git` deposu bulunuyor.
+9. **11–13 Aralık değişiklikleri:** Yukarıdaki tablo gibi, `TODO.md` ve `docs/verification.md`'ye bir doğrulama girişi eklenmeli.
+
+## Geliştirme notu
+
+NPKernel büyük ölçüde yapay zekâ araçlarıyla geliştirilmiştir; proje planlaması ve yönlendirmesi insan tarafından yapılmıştır. Bu notun amacı kullanılan yöntemi açıkça belgelemektir. Kodun doğruluğu, ilgili QEMU kayıtları ve test çıktılarıyla ayrıca değerlendirilmelidir.
+
+## Lisans
+
+NPKernel, [MIT License](LICENSE) ile yayımlanır. Telif: NPKernel katkıcıları (2026).
+
+## Referanslar
+
+[1]: https://www.kernel.org/doc/html/latest/arch/x86/entry_64.html "Linux x86_64 entry documentation"
+[2]: https://refspecs.linuxfoundation.org/elf/gabi4+/contents.html "System V ABI ELF specification"
+[3]: https://github.com/Limine-Bootloader/Limine/blob/v12.x/CONFIG.md "Limine configuration documentation"
+[4]: https://uefi.org/specifications "UEFI specifications"
+[5]: https://uefi.org/htmlspecs/ACPI_Spec_6_4_html/04_ACPI_Hardware_Specification/ACPI_Hardware_Specification.html "ACPI Hardware Specification"
